@@ -11,8 +11,7 @@ Catflix is a modular, local-first React app. One browser tab shows a
 catalogue of five authored encounters, walks the owner through a safety
 setup, runs a deterministic finite simulation, and keeps descriptive records
 on the device. There's no backend, account, API, analytics, cloud sync, or
-catalogue service to call. The browser app is the only
-runtime; IndexedDB and the bundled assets are its only local dependencies;
+catalogue service to call. The browser app is the only runtime; IndexedDB and the bundled assets are its only local dependencies;
 external research links are navigation targets, not data sources; and GitHub
 Actions is the only deployment path.
 
@@ -149,8 +148,8 @@ flowchart TD
     localData --> domain
 ```
 
-The diagram shows the main edges, not every allowed UI import. The diagram summarizes the intended import direction for a
-reader; the component table describes each module's responsibility.
+The diagram shows the main edges, not every allowed UI import. It summarizes the intended
+import direction for a reader; the component table describes each module's responsibility.
 
 ## What happens during an encounter
 
@@ -203,8 +202,7 @@ Where in the code:
 
 The authored scene aggregate — the content record behind one scene — is the
 single content source. It projects to a validated public manifest and a
-deterministic scene score. The engine owns
-simulation truth: Canvas and Phaser render the very same snapshots that the
+deterministic scene score. The engine owns simulation truth: Canvas and Phaser render the very same snapshots that the
 engine computes, rather than each keeping their own version of what's
 happening. Canvas starts synchronously (immediately, without waiting on
 anything else to load) and stays the fallback renderer if Phaser can't load.
@@ -219,8 +217,7 @@ displayed second or phase actually changes. This keeps frequent internal
 timing updates from causing frequent, unnecessary re-renders. Pausing cancels
 Canvas scheduling outright and stops Phaser from updating or drawing; an
 explicit resume starts one loop from a fresh time baseline rather than picking
-up a stale one. Phaser can finish loading
-while playback is paused, and stays paused when it does. A visible tab never
+up a stale one. Phaser can finish loading while playback is paused, and stays paused when it does. A visible tab never
 resumes playback automatically — bringing the tab back into view is not
 itself a reason to start playing again.
 
@@ -330,7 +327,6 @@ Where in the code:
 - [src/local-data/localDataCapacity.ts](../src/local-data/localDataCapacity.ts) — capacity admission
 - [src/local-data/localExportCodec.ts](../src/local-data/localExportCodec.ts) — schema v1/v2 import and export
 
-
 **Import and export.** Export always emits schema v2. Import accepts both
 schema v1 and v2, and before writing anything it validates record shape,
 bounded store and text sizes, unique keys, and linked-record consistency; it
@@ -414,7 +410,6 @@ screenshot tour. `src/paths.ts` resolves each route's public paths against
 Vite's base URL — including the deployed `/catflix/` prefix GitHub Pages
 uses — so a path is never assumed to start from the site root.
 
-
 Three query-string controls are supported:
 
 - `seed=<positive-integer>` — a positive whole number that makes encounter
@@ -463,7 +458,7 @@ library, remains reachable through a dynamic import, loaded when needed.
 
 `npm run build:pages` builds the app with the base path `/catflix/`, copies
 `index.html` to `404.html` so client-side routing still works after a direct
-link or refresh (history fallback), creates a `.nojekyll` file so GitHub
+link or refresh (history fallback), and creates a `.nojekyll` file so GitHub
 Pages serves the build as-is. GitHub Actions builds this artifact for
 Dependabot-authored pull requests and manual dispatches. The `deploy` job
 downloads the same artifact and publishes it only after a manual dispatch
@@ -485,11 +480,10 @@ than a stored long-lived secret.
 - Use `src/ui/` only for primitives with more than one product consumer.
   Don't add generic helper directories or compatibility facades.
 
- The modular-monolith shape — many internal
-modules, but still one deployed application — is deliberate. All state and
-rendering belong to one browser app, so a services layer or
-dependency-injection container would invent a boundary that doesn't exist yet,
-instead of isolating a real one.
+The modular-monolith shape — many internal modules, but still one deployed
+application — is deliberate. All state and rendering belong to one browser
+app, so a services layer or dependency-injection container would invent a
+boundary that doesn't exist yet, instead of isolating a real one.
 
 ## Glossary
 

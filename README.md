@@ -34,26 +34,26 @@ you interpret observations.
 
 Catflix takes the shape of a streaming service and points it at a small,
 hand-built watchlist made for cats. You pick a scene, confirm the room is
-safe, and start a short "encounter" — a single timed viewing session — that
+safe, and start a short encounter (a single timed viewing session) that
 begins muted, ends on its own, and never replays itself. Everything runs in
 one browser tab: no account, application server, analytics, or external
 service is required for playback or local records. The website and its
 bundled assets still need to load.
 
 The project is also a working example of a few things done carefully:
-**deterministic**, frame-accurate simulation (deterministic means the same
-inputs — including the numeric **seed** that starts a scene — always produce
-the same scene, run after run); strict, one-directional internal module
-boundaries, described in [How Catflix is built](docs/ARCHITECTURE.md) (the
-public repository does not include an automated check for them); and private,
-versioned local data with a real upgrade path between data formats.
 
-**Status: source alpha.** No version has been tagged for release yet
-. If you are trying to decide whether to use it: it works
-on the tested browser setups, but compatibility still needs checking on
-your own desktop or tablet. Treat it as an early-stage project rather than a
-finished product.
-Known problems and how to report new ones are listed in
+- **deterministic**, frame-accurate simulation: the same inputs, including the
+  numeric **seed** that starts a scene, always produce the same scene, run
+  after run;
+- strict, one-directional internal module boundaries, described in
+  [How Catflix is built](docs/ARCHITECTURE.md) (the public repository does not
+  include an automated check for them); and
+- private, versioned local data with a real upgrade path between data formats.
+
+**Status: source alpha.** No version has been tagged for release yet. If you are deciding
+whether to use it: it works on the tested browser setups, but compatibility still needs
+checking on your own desktop or tablet. Treat it as an early-stage project rather than a
+finished product. Known problems and how to report new ones are listed in
 [Known issues](docs/KNOWN_ISSUES.md).
 
 ```mermaid
@@ -133,9 +133,9 @@ Specifically:
   showing you a validated preview. Confirming the import atomically (all at
   once, or not at all) replaces every one of the seven stores. **Export**
   always writes data format version 2.
-- A backup must fit in **5 MiB** (mebibytes — a mebibyte is about 1.05
-  million bytes, slightly larger than a "megabyte") of UTF-8, human-readable
-  JSON. Within that limit, each store has its own count limit: **1** settings
+- A backup must fit in **5 MiB** (a mebibyte is about 1.05 million bytes,
+  slightly larger than a megabyte) of UTF-8, human-readable JSON. Within that limit,
+  each store has its own count limit: **1** settings
   record, **5** queue items, **5** progress records, **10,000 each** of
   notes, observations, and comparisons, and **100** provenance records.
 - If IndexedDB can't open on your device or browser, Catflix reports
@@ -156,9 +156,8 @@ Specifically:
 Catflix records what a cat does — looking, tracking, approaching, and
 pouncing — and calls that **attention**. It never records or implies
 **enjoyment**, **preference** (a voluntary choice between options), a
-**diagnosis**, or **welfare** (how a cat fares over time, beyond one moment)
-. This distinction is not a technical
-footnote: it is a core product rule, explained fully in [Catflix product
+**diagnosis**, or **welfare** (how a cat fares over time, beyond one moment). This distinction is not a
+technical footnote: it is a core product rule, explained fully in [Catflix product
 principles](PRODUCT.md#the-scientific-boundary).
 
 ## Run it yourself
@@ -247,7 +246,7 @@ bundled visual assets; see [NOTICE.md](NOTICE.md).
 - **Attention** — a cat looking at, orienting toward, tracking, or
   approaching something; not the same as enjoyment or preference.
 - **CI (continuous integration)** — the automated pipeline that builds the
-  app on every change.
+  app for Dependabot pull requests and on manual dispatch.
 - **Degraded mode / temporary-memory mode** — a fallback where Catflix runs
   from in-page memory instead of IndexedDB, because IndexedDB could not
   open; import and export are disabled in this mode.
