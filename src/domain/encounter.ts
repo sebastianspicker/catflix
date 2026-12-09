@@ -6,7 +6,7 @@ export type AnimationState = "perching" | "hopping" | "flying" | "gliding" | "sw
 export type SceneMotionMode = "standard" | "low";
 export type PlaybackMode = "tablet-touch" | "tv-passive";
 export type EncounterPhase = "invitation" | "passage" | "occlusion" | "reappearance" | "contact-response" | "rest" | "finale";
-export type MovementTrajectory = "perch" | "spline" | "flutter" | "ground" | "rope";
+type MovementTrajectory = "perch" | "spline" | "flutter" | "ground" | "rope";
 
 /** Pure setup inputs; browser, catalogue, and persistence concerns stay outside domain. */
 export interface SetupContext {
@@ -61,7 +61,7 @@ export interface SceneScore {
   audioEventMappings: Readonly<Record<string, string>>;
   lowMotionOverride: { actorCount: number; travelScale: number };
 }
-export interface SceneBehaviorScore {
+interface SceneBehaviorScore {
   state: AnimationState;
   durationMs: readonly [number, number];
   poseFrames: readonly number[];
@@ -76,7 +76,7 @@ export type SceneEvent =
   | { type: "contact-reminder"; id: "contact-cap"; acceptedContacts: number; windowMs: number; dismissible: true; editorialSafetyCap: true; atMs: number }
   | { type: "complete"; atMs: number };
 /** The actor's fixed-step transform immediately before its most recent step, for renderer interpolation. */
-export interface ActorTransform { x: number; y: number; angle: number; scale: number; }
+interface ActorTransform { x: number; y: number; angle: number; scale: number; }
 export interface SceneActorSnapshot extends Point {
   id: string;
   angle: number;

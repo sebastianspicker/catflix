@@ -28,8 +28,8 @@ class DataPanelBoundary extends Component<{ children: ReactNode; onClose: () => 
   override render() { return this.state.failed ? <DataPanelLoadState failed onClose={this.props.onClose} /> : this.props.children; }
 }
 
-function TargetMark({ className = '' }: { className?: string }) {
-  return <span className={`target-mark ${className}`} aria-hidden="true"><i /><b /></span>;
+function TargetMark() {
+  return <span className="target-mark" aria-hidden="true"><i /><b /></span>;
 }
 
 function SessionOverlays({ app }: { app: CatalogueApp }) {

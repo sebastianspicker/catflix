@@ -33,7 +33,7 @@ interface PlayerProgressState {
   setPhase: Dispatch<SetStateAction<SceneSnapshot['phase']>>;
 }
 
-export const updatePlayerProgress = (state: PlayerProgressState, elapsedMs: number, phase: SceneSnapshot['phase']): void => {
+const updatePlayerProgress = (state: PlayerProgressState, elapsedMs: number, phase: SceneSnapshot['phase']): void => {
   state.elapsedRef.current = elapsedMs;
   const displayedSecond = Math.floor(elapsedMs / 1_000);
   if (displayedSecond !== state.displayedSecondRef.current) {

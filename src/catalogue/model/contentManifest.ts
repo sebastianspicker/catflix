@@ -19,7 +19,7 @@ export interface AudioProfile {
   excluded: readonly string[];
   provenance?: readonly { eventKind: string; source: string; license: string; eligible: boolean }[];
 }
-export interface EncounterEditorialMetadata {
+interface EncounterEditorialMetadata {
   authoredScore: string;
   finale: string;
   presentation: { tablet: { distance: "near-screen"; frameWidthPercent: readonly [number, number] }; television: { distance: "room-display"; frameWidthPercent: readonly [number, number] } };
@@ -30,7 +30,7 @@ export interface EncounterEditorialMetadata {
   riskRationale: { edgeExits: string; repeatedContact: string; occlusion: string; audio: string };
   editorialClaims: readonly { claim: string; evidenceEndpoint: string; confidence: "limited" | "moderate" }[];
 }
-export interface MotionMetadata {
+interface MotionMetadata {
   apparentSpeed: "still" | "slow" | "measured" | "variable";
   trajectory: readonly ("curved" | "direct" | "fluttering" | "grounded" | "authored")[];
   intermittency: "continuous" | "continuous-with-pauses" | "intermittent";
@@ -40,13 +40,13 @@ export interface MotionMetadata {
   acceleration: "none" | "gentle" | "brief" | "variable";
   occlusion: { frequency: "none" | "occasional" | "recurring"; duration: "brief" | "variable" | "sustained" };
 }
-export interface ApparentSizeMetadata {
+interface ApparentSizeMetadata {
   frameWidthPercent: readonly [number, number];
   intendedViewingDistance: "near-screen" | "room-display" | "mixed";
   visualAngle: "device-dependent";
   basis: "editorial-legibility";
 }
-export interface SceneVisualPackage {
+interface SceneVisualPackage {
   backgroundPlateUrl: string;
   subjectPoseSheetUrl: string;
   /** Authored only for the rope encounter; renderers do not infer asset paths. */
@@ -54,7 +54,7 @@ export interface SceneVisualPackage {
   foregroundOcclusion: "renderer-authored";
   alternateTreatment: string;
 }
-export interface CataloguePresentation {
+interface CataloguePresentation {
   /** Product copy is authored alongside its manifest, never inferred from its id. */
   displayTitle: string;
   theme: "nature" | "inside";

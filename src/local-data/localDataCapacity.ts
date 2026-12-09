@@ -1,8 +1,8 @@
 import type { CatflixDataExport, ImportPreview } from "./types";
 
-export const maximumBackupBytes = 5 * 1024 * 1024;
+const maximumBackupBytes = 5 * 1024 * 1024;
 
-export const localDataRecordLimits = {
+const localDataRecordLimits = {
   settings: 1,
   queue: 5,
   progress: 5,
@@ -27,7 +27,7 @@ export function serializeLocalData(data: CatflixDataExport): string {
   return JSON.stringify(data, null, 2);
 }
 
-export function localDataByteLength(data: CatflixDataExport): number {
+function localDataByteLength(data: CatflixDataExport): number {
   return new TextEncoder().encode(serializeLocalData(data)).byteLength;
 }
 

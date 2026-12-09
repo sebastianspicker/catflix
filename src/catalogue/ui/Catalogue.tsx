@@ -8,7 +8,7 @@ import { publicUrl } from '../../paths';
 import { ScenePoster } from './ScenePoster';
 
 /** State and commands the catalogue renders; application composition owns their implementation. */
-export interface CatalogueViewModel {
+interface CatalogueViewModel {
   addToQueue: (id: SceneId) => void;
   filtered: readonly ContentManifest[];
   rhythm: CatalogueRhythmFilter;

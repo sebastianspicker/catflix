@@ -9,10 +9,10 @@ export const sceneIds = [
 
 export type SceneId = (typeof sceneIds)[number];
 
-export type FigureGroundVariant = "natural" | "enhanced";
-export type MotionVariant = "continuous" | "intermittent";
-export type SoundVariant = "off" | "on";
-export type NoveltyVariant = "familiar" | "alternate";
+type FigureGroundVariant = "natural" | "enhanced";
+type MotionVariant = "continuous" | "intermittent";
+type SoundVariant = "off" | "on";
+type NoveltyVariant = "familiar" | "alternate";
 
 export interface VariantSelection {
   figureGround: FigureGroundVariant;

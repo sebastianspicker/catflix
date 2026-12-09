@@ -77,7 +77,7 @@ export function quadraticPoints(start: Point, control: Point, end: Point): Point
   });
 }
 
-export interface OccluderSurface {
+interface OccluderSurface {
   fillStyle(color: number, alpha: number): void;
   rect(x: number, y: number, width: number, height: number): void;
   ellipse(x: number, y: number, width: number, height: number): void;

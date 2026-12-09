@@ -15,7 +15,7 @@ export interface PhaserSimulationRendererOptions {
   onReady(): void;
 }
 
-export interface PhaserSimulationRenderer {
+interface PhaserSimulationRenderer {
   preload: Phaser.Types.Scenes.ScenePreloadCallback;
   create: Phaser.Types.Scenes.SceneCreateCallback;
   render(state: SceneSnapshot): void;

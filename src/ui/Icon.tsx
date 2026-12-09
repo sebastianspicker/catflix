@@ -1,4 +1,4 @@
-export type IconName = 'play' | 'pause' | 'stop' | 'sound' | 'mute' | 'queue' | 'close' | 'arrow';
+type IconName = 'play' | 'pause' | 'stop' | 'sound' | 'mute' | 'queue' | 'close' | 'arrow';
 
 export function Icon({ name }: { name: IconName }) {
   const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };

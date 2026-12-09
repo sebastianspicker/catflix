@@ -6,7 +6,7 @@ import { assertImportFileSize, serializeLocalData } from '../local-data/localDat
 import type { LocalRecordHistory, ObservationDraft, QueueItem, RecordDeletionTarget, SceneMotionMode, StorageStatus } from '../local-data/types';
 import { createObservation, mergeQueueIds, queueRecords, type CompletedSession, type SessionResult } from './catalogueModel';
 
-export interface CatalogueHydration {
+interface CatalogueHydration {
   queue: SceneId[];
   progress: Partial<Record<SceneId, number>>;
   recordHistory: LocalRecordHistory;

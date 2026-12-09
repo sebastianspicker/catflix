@@ -1,7 +1,7 @@
 import type { SoundEvent } from "../../domain";
 import type { GainPoint, VoiceLayer, VoicePlan } from "./audioRecipes";
 
-export interface SceneAudioPlayer {
+interface SceneAudioPlayer {
   play(events: readonly SoundEvent[], enabled: boolean): void;
   /** Must be called synchronously from the owner's click, so iOS/Safari accepts the gesture. */
   enable(): Promise<void>;
@@ -14,7 +14,7 @@ export interface AudioPlaybackMetadata {
 }
 
 /** Quiet, household-level master output; the same ceiling the old element volume used. */
-export const MASTER_GAIN = 0.08;
+const MASTER_GAIN = 0.08;
 /** No ultrasonic content ever reaches the speaker, even if a layer misbehaves. */
 const MASTER_LOWPASS_HZ = 12_000;
 const SILENCE_FADE_SECONDS = 0.05;

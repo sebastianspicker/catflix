@@ -5,7 +5,7 @@ import { clamp, normalize, smoothstep } from "./simulationMath";
 
 /** Maximum heading change any single fixed step may apply through {@link rotateVelocity}, so
  *  wobble noise can never spike into a hard direction cut regardless of its authored amplitude. */
-export const MAX_HEADING_STEP_RADIANS = .35;
+const MAX_HEADING_STEP_RADIANS = .35;
 export const rotateVelocity = (actor: MutableActor, radians: number): void => {
   const bounded = clamp(radians, -MAX_HEADING_STEP_RADIANS, MAX_HEADING_STEP_RADIANS);
   const cosine = Math.cos(bounded), sine = Math.sin(bounded), direction = normalize(actor.vx * cosine - actor.vy * sine, actor.vx * sine + actor.vy * cosine);

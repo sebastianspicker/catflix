@@ -1,6 +1,6 @@
 export type EvidenceThemeId = "vision" | "motion" | "sound" | "sessions" | "welfare";
 
-export interface EvidenceSource {
+interface EvidenceSource {
   id: string;
   title: string;
   year: number;
@@ -8,7 +8,7 @@ export interface EvidenceSource {
   url: string;
 }
 
-export interface EvidenceTheme {
+interface EvidenceTheme {
   id: EvidenceThemeId;
   title: string;
   tldr: string;

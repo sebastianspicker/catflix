@@ -10,7 +10,7 @@ import type { LocalRecordHistory, SceneMotionMode, SessionObservation, StorageSt
 import type { CompletedSession, PendingSession, SessionResult } from './catalogueModel';
 import { mergeQueueIds, sessionUpdate } from './catalogueModel';
 
-export interface CatalogueWorkflowState {
+interface CatalogueWorkflowState {
   theme: CatalogueThemeFilter; subject: CatalogueSubjectFilter; rhythm: CatalogueRhythmFilter; queue: SessionPlan['manifest']['id'][];
   progress: Partial<Record<SessionPlan['manifest']['id'], number>>;
   pending: PendingSession | null; active: SessionPlan | null; completed: CompletedSession | null;
@@ -22,7 +22,7 @@ export interface CatalogueWorkflowState {
   progressChangedDuringHydration: boolean; recordHistoryChangedDuringHydration: boolean;
 }
 
-export type CatalogueWorkflowAction =
+type CatalogueWorkflowAction =
   | { type: 'hydrate'; queue: CatalogueWorkflowState['queue']; progress: CatalogueWorkflowState['progress']; recordHistory: LocalRecordHistory; sceneMotionMode: SceneMotionMode }
   | { type: 'set-filter'; filter: 'theme'; value: CatalogueThemeFilter }
   | { type: 'set-filter'; filter: 'subject'; value: CatalogueSubjectFilter }

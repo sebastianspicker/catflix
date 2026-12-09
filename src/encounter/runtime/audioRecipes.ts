@@ -1,7 +1,7 @@
 /** Pure, browser-free voice plans for synthesized scene sound. No Web Audio types here. */
 
 export interface GainPoint { readonly atMs: number; readonly gain: number; }
-export interface OscillatorLayer {
+interface OscillatorLayer {
   readonly kind: "oscillator";
   readonly waveform: "sine";
   /** Linear glide from the first frequency to the second, in Hz. */
@@ -9,7 +9,7 @@ export interface OscillatorLayer {
   readonly filterCutoffHz: number;
   readonly gain: readonly GainPoint[];
 }
-export interface NoiseLayer {
+interface NoiseLayer {
   readonly kind: "noise";
   readonly filterType: "lowpass" | "highpass" | "bandpass";
   readonly filterCutoffHz: number;

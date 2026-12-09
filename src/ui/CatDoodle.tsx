@@ -1,6 +1,6 @@
 /** Quiet decorative marks for human-facing catalogue and observation surfaces. */
-export function CatDoodle({ pose, className }: { pose: 'peek' | 'curl' | 'loaf'; className?: string }) {
-  return <svg className={className} viewBox="0 0 100 72" width="100" height="72" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+export function CatDoodle({ pose }: { pose: 'peek' | 'curl' | 'loaf' }) {
+  return <svg viewBox="0 0 100 72" width="100" height="72" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {pose === 'curl' ? <>
       <path d="M43 31C49 8 82 9 90 31c9 23-7 33-26 29M71 38c-17-4-16 19-2 17 10-1 12-12 6-17" />
       <path d="M17 44l-1-17 13 9c5-2 10-2 15 0l11-10 1 18c10 20-8 23-22 22-18 0-26-7-17-22Z" />

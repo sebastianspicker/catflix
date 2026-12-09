@@ -15,7 +15,7 @@ export const advanceMoth: MotionStrategy = (actor, time, deltaSeconds, reducedSc
   const landing = { x: actor.turnBias < 0 ? .075 : .925, y: .34 + Math.abs(actor.turnBias) * .22 };
   const approach = state.fluttering ? smoothstep(.72, 1, progress) : 0;
   const settled = guideMoth(actor, state, landing, approach, deltaSeconds, reducedScale, context);
-  const speed = moveMoth(actor, state, stroke, approach, progress, reducedScale, deltaSeconds, context);
+  const speed = moveMoth(actor, state, stroke, approach, reducedScale, deltaSeconds, context);
   updateMothPose(actor, state.landed, wingPhase, stroke, speed, reducedScale, deltaSeconds, context);
   actor.state = state.landed && settled ? "paused" : "moving";
 };
@@ -39,7 +39,7 @@ const guideMoth = (actor: MutableActor, state: MothState, landing: { x: number; 
   return settled;
 };
 
-const moveMoth = (actor: MutableActor, state: MothState, stroke: number, approach: number, progress: number, reducedScale: number, deltaSeconds: number, context: ActorMotionContext): number => {
+const moveMoth = (actor: MutableActor, state: MothState, stroke: number, approach: number, reducedScale: number, deltaSeconds: number, context: ActorMotionContext): number => {
   // Decelerate smoothly on the approach to landing instead of cruising at full flutter speed right
   // up to the landed state, so the moth settles along a gradual arc rather than stopping abruptly.
   const arc = state.landed ? 0 : (1 - approach * .62);

@@ -7,7 +7,7 @@ export interface DeviceSettings { soundEnabled: boolean; reducedMotion: boolean;
 export interface QueueItem { id: string; sceneId: SceneId; variant: VariantSelection; addedAt: string; }
 export interface ProgressRecord { sceneId: SceneId; revision: string; elapsedMs: number; durationMs: number; updatedAt: string; }
 export interface RefereeNote { id: string; cat: "Arri" | "Ozzy" | "Mika"; sceneId: SceneId; contentRevision: string; createdAt: string; rawNote: string; vocabulary: readonly ObservationBehavior[]; touchTimestamps?: readonly number[]; }
-export interface ComparisonRun { sceneId: SceneId; contentRevision?: string; variant: VariantSelection; seed?: number; encounterScore?: string; observationId?: string; }
+interface ComparisonRun { sceneId: SceneId; contentRevision?: string; variant: VariantSelection; seed?: number; encounterScore?: string; observationId?: string; }
 export interface ComparisonRecord { id: string; createdAt: string; first: ComparisonRun; second: ComparisonRun; changedDimension: "figureGround" | "motion" | "sound" | "novelty"; observation?: string; }
 export type ObservationBehavior = "approach" | "orientation" | "tracking" | "pouncing" | "disengagement" | "re-engagement" | "post-session behavior";
 export interface SessionObservation {

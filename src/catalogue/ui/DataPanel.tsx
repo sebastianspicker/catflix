@@ -20,13 +20,13 @@ interface NoteView {
 interface ComparisonRunView { sceneId: string; contentRevision?: string; variant: VariantView; observationId?: string; }
 interface ComparisonView { id: string; createdAt: string; first: ComparisonRunView; second: ComparisonRunView; changedDimension: ComparisonDimension; observation?: string; }
 
-export interface DataPanelHistory {
+interface DataPanelHistory {
   notes: readonly NoteView[];
   observations: readonly ObservationView[];
   comparisons: readonly ComparisonView[];
 }
 
-export interface ImportPreviewView {
+interface ImportPreviewView {
   schemaVersion: 1 | 2;
   exportedAt: string;
   counts: { settings: number; queue: number; progress: number; notes: number; observations: number; comparisons: number; provenance: number };

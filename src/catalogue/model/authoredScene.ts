@@ -8,7 +8,7 @@ export type AuthoredScene = ContentManifest & {
   };
 };
 
-export interface AuthoredRuntime extends Omit<SceneScore, "id" | "durationMs" | "audioEventKinds" | "encounter" | "interactionPolicy"> {
+interface AuthoredRuntime extends Omit<SceneScore, "id" | "durationMs" | "audioEventKinds" | "encounter" | "interactionPolicy"> {
   subjectHitRadius: number;
   touchPolicy: { refractoryMs: number; allowedResponses: readonly NonNullable<TouchResponse["response"]>[]; };
 }

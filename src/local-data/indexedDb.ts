@@ -12,7 +12,7 @@ export interface LocalDataTransaction {
 export type LocalDataState = ReadonlyMap<StoreName, ReadonlyMap<string, unknown>>;
 export type LocalDataSnapshot = ReadonlyMap<StoreName, readonly unknown[]>;
 export type LocalDataAdmission = (current: LocalDataState, next: LocalDataState, operation: "mutation" | "replacement") => void;
-export interface DatabaseConnection { database?: IDBDatabase; fallbackMessage?: string; }
+interface DatabaseConnection { database?: IDBDatabase; fallbackMessage?: string; }
 export type DatabaseOpener = () => Promise<DatabaseConnection>;
 export interface LocalDataBackend {
   get<T>(store: StoreName, key: string): Promise<T | undefined>;
