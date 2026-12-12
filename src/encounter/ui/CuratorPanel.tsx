@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ContentManifest } from '../../catalogue/model';
-import type { VariantSelection } from '../../domain';
+import { comparisonVariant, type VariantSelection } from '../../domain';
 import type { ComparisonDimension, ComparisonSide } from '../session';
 import { useModalDialog } from '../../ui/useModalDialog';
 
@@ -12,13 +12,8 @@ interface CuratorPanelProps {
   onStart: (_sceneId: ContentManifest['id'], _variant: VariantSelection, _comparison: { dimension: ComparisonDimension; side: ComparisonSide }) => void;
 }
 
-function variantFor(dimension: ComparisonDimension, order: 'a' | 'b'): VariantSelection {
-  const variant: VariantSelection = { figureGround: 'natural', motion: 'continuous', sound: 'off', novelty: 'familiar' };
-  if (order === 'a') return variant;
-  if (dimension === 'contrast') variant.figureGround = 'enhanced';
-  if (dimension === 'motion') variant.motion = 'intermittent';
-  return variant;
-}
+const variantFor = (dimension: ComparisonDimension, order: 'a' | 'b'): VariantSelection =>
+  comparisonVariant(dimension === 'contrast' ? 'figureGround' : 'motion', order);
 
 function dimensionLabel(dimension: ComparisonDimension): string {
   if (dimension === 'motion') return 'Motion intermittency';

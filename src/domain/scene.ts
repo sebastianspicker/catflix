@@ -28,3 +28,15 @@ export const defaultSessionVariant: Readonly<VariantSelection> = {
   sound: "on",
   novelty: "familiar",
 };
+
+/** The A side of every curator comparison; B changes exactly the compared dimension. */
+export const comparisonBaselineVariant: Readonly<VariantSelection> = {
+  figureGround: "natural",
+  motion: "continuous",
+  sound: "off",
+  novelty: "familiar",
+};
+const comparisonChanges = { figureGround: { figureGround: "enhanced" }, motion: { motion: "intermittent" } } as const;
+
+export const comparisonVariant = (dimension: "figureGround" | "motion", side: "a" | "b"): VariantSelection =>
+  side === "a" ? { ...comparisonBaselineVariant } : { ...comparisonBaselineVariant, ...comparisonChanges[dimension] };

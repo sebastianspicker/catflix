@@ -131,7 +131,6 @@ function hasValidStoredProvenanceFields(record: Record<string, unknown>): boolea
     isIdentifier(record.assetId),
     isRevision(record.contentRevision),
     [record.creator, record.source, record.license].every(isProvenanceNarrative),
-    Array.isArray(record.derivativeHistory),
     Array.isArray(record.derivativeHistory) && record.derivativeHistory.every(isProvenanceNarrative),
     isTimestamp(record.savedAt),
   ].every(Boolean);

@@ -1,3 +1,4 @@
+import { comparisonVariant } from "../domain";
 import type { LocalDataBackend, LocalDataTransaction } from "./indexedDb";
 import { asRecord, cloneValue, hasOnlyKeys, isComparisonRecord, isRecordIdentifier, isRefereeNote, isSessionObservation } from "./records";
 import type { ComparisonRecord, LocalRecordHistory, RecordDeletionTarget, RefereeNote, SessionObservation } from "./types";
@@ -177,10 +178,7 @@ function sameComparisonContext(comparison: ComparisonRecord, observation: Curate
 }
 
 function canonicalVariants(dimension: "figureGround" | "motion" | undefined): { first: SessionObservation["variant"]; second: SessionObservation["variant"] } | undefined {
-  const first = { figureGround: "natural", motion: "continuous", sound: "off", novelty: "familiar" } as const;
-  if (dimension === "figureGround") return { first, second: { ...first, figureGround: "enhanced" } };
-  if (dimension === "motion") return { first, second: { ...first, motion: "intermittent" } };
-  return undefined;
+  return dimension ? { first: comparisonVariant(dimension, "a"), second: comparisonVariant(dimension, "b") } : undefined;
 }
 
 function comparisonRunFor(observation: CuratedObservation, variant: SessionObservation["variant"]): ComparisonRecord["first"] {

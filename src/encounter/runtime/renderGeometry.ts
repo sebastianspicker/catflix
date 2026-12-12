@@ -1,6 +1,8 @@
 import type { Point, SceneActorSnapshot, SceneId, SceneMotionMode, SceneSnapshot } from "../../domain";
 
-export const poseTextureFrame = (poseFrame: number): string => `pose-${((Math.floor(poseFrame) % 8) + 8) % 8}`;
+/** Pose sheets hold 8 frames (4 by 2); any frame number wraps into that range. */
+const poseIndex = (poseFrame: number): number => ((Math.floor(poseFrame) % 8) + 8) % 8;
+export const poseTextureFrame = (poseFrame: number): string => `pose-${poseIndex(poseFrame)}`;
 export const spriteUsesHorizontalFlip = (sceneId: SceneId): boolean => sceneId === "balcony-birds";
 export const orderedActors = (state: SceneSnapshot): SceneActorSnapshot[] => [...state.actors].sort((left, right) => left.depth - right.depth);
 
@@ -32,7 +34,7 @@ function shortestAngleDelta(from: number, to: number): number {
 }
 
 export function poseCrop(sheetWidth: number, sheetHeight: number, poseFrame: number): { x: number; y: number; width: number; height: number } {
-  const frame = ((Math.floor(poseFrame) % 8) + 8) % 8;
+  const frame = poseIndex(poseFrame);
   const width = Math.floor(sheetWidth / 4);
   const height = Math.floor(sheetHeight / 2);
   return { x: (frame % 4) * width, y: frame < 4 ? 0 : sheetHeight - height, width, height };
@@ -50,7 +52,7 @@ const poseAnchors = new Map<Exclude<SceneId, "red-string">, readonly Point[]>([
 
 export function poseAnchor(sceneId: SceneId, poseFrame: number): Point {
   if (sceneId === "red-string") return defaultAnchor;
-  const frame = ((Math.floor(poseFrame) % 8) + 8) % 8;
+  const frame = poseIndex(poseFrame);
   const sceneAnchors = poseAnchors.get(sceneId);
   return sceneAnchors?.at(frame) ?? sceneAnchors?.[0] ?? defaultAnchor;
 }

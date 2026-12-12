@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type RefObject } from 'react';
+import { comparisonBaselineVariant } from '../../domain';
 import { useModalDialog } from '../../ui/useModalDialog';
 
 const pageSize = 50;
@@ -115,8 +116,7 @@ function ComparisonSide({ name, run, observations, notes }: { name: 'A' | 'B'; r
 }
 
 function comparisonSides(record: ComparisonView): readonly [ComparisonRunView, ComparisonRunView] {
-  const canonicalA = { figureGround: 'natural', motion: 'continuous', sound: 'off', novelty: 'familiar' } as const;
-  return record.first.variant[record.changedDimension] === canonicalA[record.changedDimension]
+  return record.first.variant[record.changedDimension] === comparisonBaselineVariant[record.changedDimension]
     ? [record.first, record.second]
     : [record.second, record.first];
 }
