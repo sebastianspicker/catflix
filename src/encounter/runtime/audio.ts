@@ -68,6 +68,8 @@ function noiseBuffer(context: AudioContext, cache: { buffer?: AudioBuffer }): Au
 
 function buildLayer(context: AudioContext, layer: VoiceLayer, destination: AudioNode, now: number, cache: { buffer?: AudioBuffer }): AudioScheduledSourceNode {
   const gainNode = context.createGain();
+  // A gain holds its default 1.0 until its first event; a later note's source starts at `now`, so start silent.
+  gainNode.gain.value = 0;
   scheduleGain(gainNode.gain, layer.gain, now);
   const filter = context.createBiquadFilter();
   filter.type = layer.kind === "oscillator" ? "lowpass" : layer.filterType;
