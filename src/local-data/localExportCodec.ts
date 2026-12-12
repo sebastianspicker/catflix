@@ -99,7 +99,8 @@ export async function exportLocalData(backend: LocalDataBackend): Promise<Catfli
 }
 
 export async function exportRecoveryLocalData(backend: LocalDataBackend): Promise<CatflixDataExport> {
-  return exportedData(await backend.snapshot());
+  // Recovery keeps every stored record, even one today's validators reject, so an import cannot lose it.
+  return exportedData(await backend.snapshot(), false);
 }
 
 function decodedExport(fields: ValidExportFields, observations: readonly SessionObservation[]): CatflixDataExport {
@@ -116,17 +117,18 @@ function decodedExport(fields: ValidExportFields, observations: readonly Session
   };
 }
 
-function exportedData(snapshot: LocalDataSnapshot): CatflixDataExport {
+function exportedData(snapshot: LocalDataSnapshot, validated = true): CatflixDataExport {
+  const records = <T>(store: Parameters<LocalDataSnapshot["get"]>[0], isValid: (value: unknown) => value is T): T[] => validated ? valuesFrom<T>(snapshot, store).filter(isValid) : valuesFrom<T>(snapshot, store);
   return {
     schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     settings: normalizeSettings(snapshot.get("settings")?.[0]),
-    queue: valuesFrom<QueueItem>(snapshot, "queue").filter(isQueueItem),
-    progress: valuesFrom<ProgressRecord>(snapshot, "progress").filter(isProgressRecord),
-    notes: valuesFrom<RefereeNote>(snapshot, "notes").filter(isRefereeNote),
-    observations: valuesFrom<SessionObservation>(snapshot, "observations").filter(isSessionObservation),
-    comparisons: valuesFrom<ComparisonRecord>(snapshot, "comparisons").filter(isComparisonRecord),
-    provenance: valuesFrom<StoredProvenance>(snapshot, "provenance").filter(isStoredProvenance),
+    queue: records("queue", isQueueItem),
+    progress: records("progress", isProgressRecord),
+    notes: records("notes", isRefereeNote),
+    observations: records("observations", isSessionObservation),
+    comparisons: records("comparisons", isComparisonRecord),
+    provenance: records("provenance", isStoredProvenance),
   };
 }
 

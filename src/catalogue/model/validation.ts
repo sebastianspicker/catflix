@@ -30,7 +30,7 @@ function isOneOf<T extends readonly string[]>(value: unknown, values: T): value 
 }
 
 function isNumber(value: unknown, minimum?: number, maximum?: number): value is number {
-  if (typeof value !== "number") return false;
+  if (typeof value !== "number" || !Number.isFinite(value)) return false;
   if (minimum !== undefined && value < minimum) return false;
   return maximum === undefined || value <= maximum;
 }

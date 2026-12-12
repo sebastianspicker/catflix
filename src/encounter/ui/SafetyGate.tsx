@@ -19,20 +19,6 @@ const checks = [
 type CheckKey = (typeof checks)[number][0];
 type Confirmations = Record<CheckKey, boolean>;
 
-function confirmationValue(confirmations: Confirmations, key: CheckKey): boolean {
-  if (key === 'stableDevice') return confirmations.stableDevice;
-  if (key === 'protectedCables') return confirmations.protectedCables;
-  if (key === 'openExit') return confirmations.openExit;
-  return confirmations.supervised;
-}
-
-function updateConfirmation(confirmations: Confirmations, key: CheckKey, checked: boolean): Confirmations {
-  if (key === 'stableDevice') return { ...confirmations, stableDevice: checked };
-  if (key === 'protectedCables') return { ...confirmations, protectedCables: checked };
-  if (key === 'openExit') return { ...confirmations, openExit: checked };
-  return { ...confirmations, supervised: checked };
-}
-
 export function SafetyGate({ sceneTitle, sceneDescription, preview, durationMs, sceneMotionMode, onSceneMotionModeChange, onCancel, onContinue }: SafetyGateProps) {
   const [mode, setMode] = useState<PlaybackMode>('tablet-touch');
   const [confirmed, setConfirmed] = useState<Confirmations>({ stableDevice: false, protectedCables: false, openExit: false, supervised: false });
@@ -60,7 +46,7 @@ export function SafetyGate({ sceneTitle, sceneDescription, preview, durationMs, 
         <fieldset className="mode-choice"><legend>Playback mode</legend><label><input data-autofocus type="radio" name="mode" checked={mode === 'tablet-touch'} onChange={() => { setMode('tablet-touch'); setDistance('near-screen'); }} /><span><strong>Tablet</strong>Target contacts only</span></label><label><input type="radio" name="mode" checked={mode === 'tv-passive'} onChange={() => { setMode('tv-passive'); setDistance('room-display'); }} /><span><strong>Television</strong>Passive viewing</span></label></fieldset>
         <div className="setup-bands"><label>Room light<select value={light} onChange={(event) => { setLight(event.target.value as SetupContext['roomLightBand']); }}><option value="dim">Dim</option><option value="moderate">Moderate</option><option value="bright">Bright</option></select></label><label>Viewing distance<select value={distance} onChange={(event) => { setDistance(event.target.value as SetupContext['viewingDistanceBand']); }}><option value="near-screen">Near screen</option><option value="room-display">Room display</option></select></label><label>Observing<select value={cat} onChange={(event) => { setCat(event.target.value as typeof cat); }}><option value="not-recording">Not recording</option><option>Arri</option><option>Ozzy</option><option>Mika</option></select></label></div>
         <fieldset className="scene-motion-choice"><legend>Scene motion</legend>{(['standard', 'low'] as const).map((value) => <label key={value}><input type="radio" name="scene-motion" checked={sceneMotionMode === value} onChange={() => { onSceneMotionModeChange(value); }} /><span>{value === 'low' ? 'Low' : 'Standard'}</span></label>)}</fieldset>
-        <fieldset className="setup-checks"><legend>Before starting</legend>{checks.map(([key, label]) => <label key={key}><input type="checkbox" checked={confirmationValue(confirmed, key)} onChange={(event) => { setConfirmed((current) => updateConfirmation(current, key, event.target.checked)); }} /><span>{label}</span></label>)}</fieldset>
+        <fieldset className="setup-checks"><legend>Before starting</legend>{checks.map(([key, label]) => <label key={key}><input type="checkbox" checked={confirmed[key]} onChange={(event) => { setConfirmed((current) => ({ ...current, [key]: event.target.checked })); }} /><span>{label}</span></label>)}</fieldset>
         <p className="setup-boundary">Pause or stop at any time. Stop if your cat leaves, searches persistently, or makes forceful contact.</p>
       </div>
     </div>

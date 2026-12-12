@@ -5,7 +5,7 @@ import type { ComparisonRecord, DeviceSettings, ProgressRecord, QueueItem, Refer
 
 const defaultSettings: DeviceSettings = { soundEnabled: false, reducedMotion: false, sceneMotionMode: "standard" };
 const cats = ["Arri", "Ozzy", "Mika"] as const;
-const observationBehaviors = ["approach", "orientation", "tracking", "pouncing", "disengagement", "re-engagement", "post-session behavior"] as const;
+export const observationBehaviors = ["approach", "orientation", "tracking", "pouncing", "disengagement", "re-engagement", "post-session behavior"] as const;
 const comparisonDimensions = ["figureGround", "motion", "sound", "novelty"] as const;
 const provenanceKeys = ["assetId", "creator", "source", "license", "derivativeHistory", "checksum", "masteringFormat", "contentRevision", "savedAt"] as const;
 const refereeNoteKeys = ["id", "cat", "sceneId", "contentRevision", "createdAt", "rawNote", "vocabulary", "touchTimestamps"] as const;
