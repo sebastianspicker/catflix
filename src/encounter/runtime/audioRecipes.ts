@@ -17,7 +17,7 @@ interface NoiseLayer {
   readonly gain: readonly GainPoint[];
 }
 export type VoiceLayer = OscillatorLayer | NoiseLayer;
-export interface VoicePlan { readonly durationMs: number; readonly layers: readonly VoiceLayer[]; }
+export interface VoicePlan { readonly layers: readonly VoiceLayer[]; }
 
 // Recipe limits: layer peak gain <= 0.8 before the master stage, onset >= 15 ms so nothing startles,
 // and no event loops or runs longer than 1.2 s.
@@ -69,7 +69,7 @@ function ordinaryCallPlan(random: () => number): VoicePlan {
     });
     cursor += attackMs + holdMs + releaseMs + (note < noteCount - 1 ? jitter(random, 40, 90) : 0);
   }
-  return { durationMs: cursor, layers };
+  return { layers };
 }
 
 /** A short band-passed noise flutter with a slow amplitude modulation, about 300ms. */
@@ -87,7 +87,7 @@ function wingPlan(random: () => number): VoicePlan {
     crest = !crest;
   }
   points.push(silence(durationMs));
-  return { durationMs, layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 2_400, 4_200), filterQ: jitter(random, 2, 4), gain: points }] };
+  return { layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 2_400, 4_200), filterQ: jitter(random, 2, 4), gain: points }] };
 }
 
 /** A low-passed noise wash plus one to three soft rising bubble blips. */
@@ -105,7 +105,7 @@ function quietWaterPlan(random: () => number): VoicePlan {
       gain: grainEnvelope(start, jitter(random, 20, 35), jitter(random, 20, 40), jitter(random, 40, 70), jitter(random, 0.15, 0.3)),
     });
   }
-  return { durationMs, layers };
+  return { layers };
 }
 
 /** Light high-passed crackle bursts, about 250ms. */
@@ -120,7 +120,7 @@ function paperFlutterPlan(random: () => number): VoicePlan {
     points.push(...grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, 0.2, 0.35)));
     cursor += attackMs + holdMs + releaseMs + jitter(random, 10, 22);
   }
-  return { durationMs: points.at(-1)!.atMs, layers: [{ kind: "noise", filterType: "highpass", filterCutoffHz: jitter(random, 4_500, 7_500), filterQ: 0.8, gain: points }] };
+  return { layers: [{ kind: "noise", filterType: "highpass", filterCutoffHz: jitter(random, 4_500, 7_500), filterQ: 0.8, gain: points }] };
 }
 
 /** Irregular band-passed noise grains, about 300ms. */
@@ -135,14 +135,14 @@ function leafScratchPlan(random: () => number): VoicePlan {
     points.push(...grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, 0.18, 0.3)));
     cursor += attackMs + holdMs + releaseMs + jitter(random, 8, 20);
   }
-  return { durationMs: points.at(-1)!.atMs, layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 1_500, 3_500), filterQ: jitter(random, 1.5, 3), gain: points }] };
+  return { layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 1_500, 3_500), filterQ: jitter(random, 1.5, 3), gain: points }] };
 }
 
 /** A low-passed noise swoosh, about 500ms. */
 function fabricDragPlan(random: () => number): VoicePlan {
   const durationMs = jitter(random, 420, 560);
   const points: GainPoint[] = [silence(0), { atMs: jitter(random, 60, 120), gain: jitter(random, 0.25, 0.4) }, { atMs: durationMs * 0.6, gain: jitter(random, 0.14, 0.28) }, silence(durationMs)];
-  return { durationMs, layers: [{ kind: "noise", filterType: "lowpass", filterCutoffHz: jitter(random, 500, 1_000), filterQ: 0.6, gain: points }] };
+  return { layers: [{ kind: "noise", filterType: "lowpass", filterCutoffHz: jitter(random, 500, 1_000), filterQ: 0.6, gain: points }] };
 }
 
 const recipes: Record<string, (random: () => number) => VoicePlan> = {
@@ -157,7 +157,7 @@ const recipes: Record<string, (random: () => number) => VoicePlan> = {
 /** Deterministic per kind and seed; unknown kinds stay silent rather than throwing. */
 export function voicePlanFor(kind: string, seed: number): VoicePlan {
   const recipe = recipes[kind];
-  if (!recipe) return { durationMs: 0, layers: [] };
+  if (!recipe) return { layers: [] };
   const random = mulberry32((hashKind(kind) ^ Math.imul(seed | 0, 2_654_435_761)) >>> 0);
   return recipe(random);
 }

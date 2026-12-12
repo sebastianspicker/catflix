@@ -5,7 +5,6 @@ import type { ObservationBehavior, ObservationDraft } from '../../local-data/typ
 import { useModalDialog } from '../../ui/useModalDialog';
 
 const behaviors: ObservationBehavior[] = ['approach', 'orientation', 'tracking', 'pouncing', 'disengagement', 're-engagement', 'post-session behavior'];
-export type { ObservationDraft } from '../../local-data/types';
 
 interface RefereeNotesProps { sceneTitle: string; observedCat?: 'Arri' | 'Ozzy' | 'Mika' | undefined; touchTimestamps: number[]; completed: boolean; onClose: () => void; onSave: (_draft: ObservationDraft) => Promise<void>; }
 

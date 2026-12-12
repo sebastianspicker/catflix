@@ -44,7 +44,7 @@ const birdPresentationFor = ({ actor, mode, motion, time, deltaSeconds, speed, m
     // with reducedScale too, so low motion mode's slower cruise still spans the same relative part
     // of the cadence curve rather than saturating at its floor and reverting to a fixed rate.
     posePhase: mode.flight ? advancePoseBySpeed(actor.posePhase, deltaSeconds, speed, maxSpeed * .55 * reducedScale, lowMotion ? .45 : 1.35) : actor.posePhase,
-    state: ["moving", "paused"][Number(mode.perch && settled && actor.currentSpeed <= .01)] as MutableActor["state"],
+    state: mode.perch && settled && actor.currentSpeed <= .01 ? "paused" : "moving",
   };
 };
 

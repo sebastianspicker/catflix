@@ -1,6 +1,5 @@
-import type { SceneId } from "../../domain";
+import type { SceneId, SceneScore } from "../../domain";
 import type { MutableActor } from "./actorFactory";
-import type { SceneScore } from "../../domain";
 import { clamp, normalize, smoothstep } from "./simulationMath";
 
 /** Maximum heading change any single fixed step may apply through {@link rotateVelocity}, so

@@ -1,4 +1,4 @@
-import type { SceneId, SceneScore } from "../../domain";
+import { sceneIds, type SceneId, type SceneScore } from "../../domain";
 import { compileContentManifest, compileSceneScore } from "./authoredScene";
 import { authoredScenes } from "./authoredScenes";
 import type { ContentManifest } from "./contentManifest";
@@ -8,10 +8,7 @@ export type CatalogueThemeFilter = "all" | ContentManifest["catalogue"]["theme"]
 export type CatalogueSubjectFilter = "all" | ContentManifest["subjectClass"];
 export type CatalogueRhythmFilter = "all" | ContentManifest["catalogue"]["rhythm"];
 
-const authoredSceneList = [
-  authoredScenes["balcony-birds"], authoredScenes["koi-pool"], authoredScenes["paper-moth"],
-  authoredScenes["beetle-under-the-fern"], authoredScenes["red-string"],
-] as const;
+const authoredSceneList = sceneIds.map((id) => authoredScenes[id]);
 const manifests = authoredSceneList.map(compileContentManifest);
 const scoreById = new Map(authoredSceneList.map((scene) => [scene.id, compileSceneScore(scene)] as const));
 

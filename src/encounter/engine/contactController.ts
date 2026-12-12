@@ -23,7 +23,7 @@ export class ContactController {
     const response = contactResponseFor(score.id, actor.animationState, scenePhaseAt(score, elapsedMs).phase, score.interactionPolicy.allowedResponses);
     this.state.refractoryUntilMs = timestampMs + score.interactionPolicy.refractoryMs;
     actor.responseUntilMs = timestampMs + 650;
-    this.applyResponse(actor, response, point, timestampMs, score);
+    this.applyResponse(actor, response, point, timestampMs);
     const events: SceneEvent[] = [{ type: "contact-accepted", actorId: actor.id, atMs: timestampMs }, { type: "contact-response", actorId: actor.id, response, atMs: timestampMs }];
     this.recordRest(score, actors, timestampMs, nextRandom, events);
     return { result: { accepted: true, response, refractoryUntilMs: this.state.refractoryUntilMs }, events };
@@ -32,12 +32,12 @@ export class ContactController {
   private isDisabled(score: SceneScore, preferences: SimulationPreferences, elapsedMs: number, timestampMs: number): boolean { return preferences.playbackMode === "tv-passive" || elapsedMs >= score.durationMs || timestampMs < this.state.refractoryUntilMs || timestampMs < this.state.forcedRestUntilMs || score.interactionPolicy.allowedResponses.length === 0; }
   private closestActor(actors: MutableActor[], point: Point): MutableActor | undefined { return actors.filter((actor) => actor.visible).reduce<MutableActor | undefined>((closest, actor) => !closest || this.distance(actor, point) < this.distance(closest, point) ? actor : closest, undefined); }
   private distance(actor: MutableActor, point: Point): number { return Math.hypot(actor.x - point.x, actor.y - point.y); }
-  private applyResponse(actor: MutableActor, response: TouchResponse["response"], point: Point, timestampMs: number, score: SceneScore): void {
+  private applyResponse(actor: MutableActor, response: TouchResponse["response"], point: Point, timestampMs: number): void {
     if (response === "reroute" || response === "redirect") {
+      // vx/vy is a unit heading; speed lives in currentSpeed.
       const direction = normalize(actor.x - point.x, actor.y - point.y);
-      const speed = Math.min(Math.hypot(actor.vx, actor.vy), score.maxSpeed);
-      actor.vx = direction.x * speed;
-      actor.vy = direction.y * speed;
+      actor.vx = direction.x;
+      actor.vy = direction.y;
       return;
     }
     if (response === "head-turn") { actor.facing = actor.facing === 1 ? -1 : 1; actor.pauseUntilMs = timestampMs + 650; }

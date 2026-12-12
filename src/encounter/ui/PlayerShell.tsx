@@ -1,28 +1,16 @@
 import type { RefObject } from "react";
 import type { SessionPlan } from "../session";
 import { PlayerControls } from "./PlayerControls";
+import type { PlayerRuntime } from "./Player.types";
 
 const timecode = (milliseconds: number) => {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
   return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 };
 
-interface PlayerShellProps {
+interface PlayerShellProps extends PlayerRuntime {
   plan: SessionPlan;
   stageRef: RefObject<HTMLDivElement | null>;
-  elapsed: number;
-  phase: string;
-  playing: boolean;
-  sound: boolean;
-  audioCapability: "available" | "awaiting-provenance" | "unavailable";
-  sceneMotionMode: "standard" | "low";
-  showContactReminder: boolean;
-  onTogglePlay: () => void;
-  onToggleSound: () => void;
-  onChangeMotion: () => void;
-  onFinish: (physicalPlaySuggested: boolean) => void;
-  onPauseAndObserve: () => void;
-  onDismissReminder: () => void;
 }
 
 export function PlayerShell(props: PlayerShellProps) {

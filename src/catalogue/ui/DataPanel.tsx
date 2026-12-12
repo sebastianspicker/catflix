@@ -4,7 +4,6 @@ import { useModalDialog } from '../../ui/useModalDialog';
 
 const pageSize = 50;
 type RecordStore = 'notes' | 'observations' | 'comparisons';
-type HistoryView = 'observations' | 'notes' | 'comparisons';
 type ComparisonDimension = 'figureGround' | 'motion' | 'sound' | 'novelty';
 
 interface VariantView { figureGround: string; motion: string; sound: string; novelty: string; }
@@ -53,7 +52,7 @@ const variantSummary = (variant: VariantView) => `${variant.figureGround} contra
 const listSummary = (items: readonly string[]) => items.length ? items.join(', ') : 'None recorded';
 
 function LoadMore({ visible, total, onLoad }: { visible: number; total: number; onLoad: () => void }) {
-  return visible < total ? <button className="history-load" type="button" onClick={onLoad}>Load 50 more</button> : null;
+  return visible < total ? <button className="history-load" type="button" onClick={onLoad}>Load {pageSize} more</button> : null;
 }
 
 function DeleteControl({ id, label, store, confirming, pending, onAsk, onCancel, onDelete }: {
@@ -152,8 +151,8 @@ function ImportPreview({ preview, pending, onCancel, onConfirm }: { preview: Imp
 
 function useDataPanelController({ onClose, onExport, onRecoveryExport, onPrepareImport, onDelete, history }: DataPanelProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [view, setView] = useState<HistoryView>('observations');
-  const [limits, setLimits] = useState<Record<HistoryView, number>>({ observations: pageSize, notes: pageSize, comparisons: pageSize });
+  const [view, setView] = useState<RecordStore>('observations');
+  const [limits, setLimits] = useState<Record<RecordStore, number>>({ observations: pageSize, notes: pageSize, comparisons: pageSize });
   const [status, setStatus] = useState('');
   const [preview, setPreview] = useState<ImportPreviewView | null>(null);
   const [importPending, setImportPending] = useState(false);
@@ -220,7 +219,7 @@ function HistoryPane({ controller, history }: { controller: ReturnType<typeof us
   if (controller.view === 'observations') content = <ObservationHistory records={controller.observations} visible={controller.limits.observations} {...common} />;
   else if (controller.view === 'notes') content = <LegacyNoteHistory records={controller.notes} visible={controller.limits.notes} {...common} />;
   else content = <ComparisonHistory records={controller.comparisons} history={history} visible={controller.limits.comparisons} {...common} />;
-  const labels: Record<HistoryView, string> = { observations: 'Observations', notes: 'Legacy notes', comparisons: 'Comparisons' };
+  const labels: Record<RecordStore, string> = { observations: 'Observations', notes: 'Legacy notes', comparisons: 'Comparisons' };
   return <section className="history-view" aria-live="polite" aria-label={labels[controller.view]}>
     {content}
     <LoadMore visible={controller.limits[controller.view]} total={controller.totals[controller.view]} onLoad={() => { controller.setLimits((current) => ({ ...current, [controller.view]: current[controller.view] + pageSize })); }} />

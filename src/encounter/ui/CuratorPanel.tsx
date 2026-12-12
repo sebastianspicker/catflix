@@ -4,8 +4,6 @@ import { comparisonVariant, type VariantSelection } from '../../domain';
 import type { ComparisonDimension, ComparisonSide } from '../session';
 import { useModalDialog } from '../../ui/useModalDialog';
 
-export type { ComparisonDimension } from '../session';
-
 interface CuratorPanelProps {
   manifests: readonly ContentManifest[];
   onClose: () => void;

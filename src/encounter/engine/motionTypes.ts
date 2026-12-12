@@ -1,6 +1,5 @@
-import type { SceneId, VariantSelection } from "../../domain";
+import type { SceneId, SceneScore, SimulationPreferences, VariantSelection } from "../../domain";
 import type { MutableActor } from "./actorFactory";
-import type { SceneScore, SimulationPreferences } from "../../domain";
 
 type SceneBehavior = SceneScore["behaviors"][number];
 export interface ActorMotionContext {

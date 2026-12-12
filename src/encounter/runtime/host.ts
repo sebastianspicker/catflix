@@ -1,4 +1,4 @@
-import type { SceneMotionMode, SceneSnapshot } from "../../domain";
+import type { SceneMotionMode, SceneSnapshot, SimulationPreferences } from "../../domain";
 import { createSceneSimulationEngine } from "../engine/sceneSimulation";
 import { createSceneAudioPlayer } from "./audio";
 import { createCanvasSimulationRenderer } from "./canvasRenderer";
@@ -9,18 +9,13 @@ import { cancelFrame, clampSimulationDelta, createFallbackCanvas, scheduleFrame 
 type Simulation = ReturnType<typeof createSceneSimulationEngine>;
 type AudioPlayer = ReturnType<typeof createSceneAudioPlayer>;
 
-interface RuntimePreferences {
-  sceneMotionMode: SceneMotionMode;
-  playbackMode: "tablet-touch" | "tv-passive";
-}
-
 /** Browser-only owner of lifecycle, visibility, pointer translation, renderers, and media. */
 export function createEncounterRuntime(options: EncounterRuntimeOptions): EncounterRuntime {
   return new EncounterRuntimeController(options);
 }
 
 class EncounterRuntimeController implements EncounterRuntime {
-  private readonly preferences: RuntimePreferences;
+  private readonly preferences: Required<SimulationPreferences>;
   private readonly simulation: Simulation;
   private readonly canvas = createFallbackCanvas();
   private readonly canvasRenderer;

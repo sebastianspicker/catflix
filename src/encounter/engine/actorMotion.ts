@@ -1,4 +1,4 @@
-import type { SceneId } from "../../domain";
+import type { EncounterBeat, SceneId, SceneScore } from "../../domain";
 import type { MutableActor } from "./actorFactory";
 import { advanceBeetle } from "./motionBeetle";
 import { advanceBird } from "./motionBird";
@@ -6,7 +6,6 @@ import { advanceKoi, advanceString } from "./motionKoiString";
 import { advanceMoth } from "./motionMoth";
 import { advanceAuthoredActor, applyOcclusion, syncRendererFields } from "./motionRuntime";
 import type { ActorMotionContext, MotionStrategy } from "./motionTypes";
-import type { EncounterBeat, SceneScore } from "../../domain";
 
 const sceneStrategies: Readonly<Record<SceneId, MotionStrategy>> = {
   "balcony-birds": advanceBird,
