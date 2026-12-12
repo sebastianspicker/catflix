@@ -78,8 +78,6 @@ svg { display: block; height: 1.15em; width: 1.15em; }
 .section-index::before { background: var(--red); border-radius: 50%; content: ''; height: 9px; margin-right: 12px; width: 9px; }
 .safety-gate h2, .notes-dialog h2, .curator-dialog h2, .data-dialog h2, .referee-intro h2, .evidence-dialog h2, .queue-drawer h2 { font-family: var(--display); font-size: clamp(3rem, 6vw, 6rem); letter-spacing: -.02em; line-height: .82; margin: 10px 0 18px; text-transform: uppercase; }
 .safety-gate ul { border-block: 2px solid var(--ink); font-size: .78rem; line-height: 1.55; margin: 24px 0; padding: 18px 18px 18px 35px; }
-.acknowledgement { align-items: flex-start; display: flex; font-size: .75rem; font-weight: 900; gap: 12px; line-height: 1.45; }
-.acknowledgement input { accent-color: var(--lime); height: 20px; margin-top: 0; width: 20px; }
 .modal-actions { align-items: center; display: flex; gap: 18px; justify-content: flex-end; margin-top: 26px; }
 .primary-button { background: var(--lime); border: 2px solid var(--ink); font-family: var(--display); font-size: 1.15rem; letter-spacing: .04em; min-height: 50px; padding: 10px 24px; text-transform: uppercase; }
 .primary-button:disabled { opacity: .45; }

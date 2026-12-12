@@ -52,7 +52,7 @@
 .setup-form .setup-bands { gap: 10px; margin: 16px 0; }
 .setup-form .setup-bands label { font-size: .85rem; letter-spacing: 0; text-transform: none; }
 .setup-form select { font-size: 1rem; min-width: 0; width: 100%; }
-.setup-checks label { font-size: .9rem; }
+.setup-checks label { font-size: .9rem; grid-column: 1 / -1; line-height: 1.45; }
 .scene-motion-choice { border: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; }
 .scene-motion-choice legend { font-weight: 700; margin-bottom: 8px; }
 .scene-motion-choice label { align-items: center; border: 1px solid var(--ink); display: flex; gap: 10px; min-height: 48px; padding: 10px; }
@@ -68,7 +68,6 @@
 .observation-dialog .behavior-list label { font-size: .95rem; margin: 0; min-height: 48px; }
 .observation-dialog .raw-note { font-size: 1rem; letter-spacing: 0; text-transform: none; }
 .observation-dialog textarea { font-size: 1rem; line-height: 1.5; }
-.observation-dialog .acknowledgement { font-size: .95rem; }
 .observation-dialog .modal-actions { flex-wrap: wrap; }
 .observation-dialog .text-button { font-size: .85rem; min-height: 48px; }
 

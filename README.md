@@ -96,10 +96,11 @@ watchlist, and a curator note for each scene.
 
 ![Safety gate](docs/screenshots/safety-gate.png)
 
-Playback stays locked until you choose a screen context and confirm a stable
-device, protected cables, a clear exit, and continuous supervision — the
-safety checklist described in [Catflix product
-principles](PRODUCT.md#safety).
+Playback stays locked until you choose a screen context and tick one room
+check: a stable device, protected cables, a clear exit, and continuous
+supervision — the safety checklist described in [Catflix product
+principles](PRODUCT.md#safety). The check stays ticked for later encounters
+until you reload the page, and you can untick it at any time.
 
 ### 3. Watch together
 

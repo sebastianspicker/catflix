@@ -60,9 +60,9 @@ function CatalogueGrid({ app }: { app: CatalogueViewModel }) {
 function ResumeSection({ app }: { app: CatalogueViewModel }) {
   const { prepare, progress, queue, queuedSeconds, resumable, setQueueOpen } = app;
   return <section className="continue-section" aria-labelledby="continue-title">
-    <div className="continue-heading"><p>Earlier unfinished sessions<br />Restart only by owner choice</p><h2 id="continue-title">Return, or choose<br />another family.</h2></div>
+    <div className="continue-heading"><p>Earlier unfinished sessions<br />Restart only by owner choice</p><h2 id="continue-title">Start again, or pick<br />something new.</h2></div>
     <div className="continue-stack">
-      {resumable.length ? resumable.map((manifest) => <button type="button" key={manifest.id} onClick={() => { prepare(manifest); }}><span>Earlier progress</span><strong>{manifest.catalogue.displayTitle}</strong><i><b style={{ width: `${Math.floor((progress[manifest.id] ?? 0) * 100)}%` }} /></i><small>{Math.floor((progress[manifest.id] ?? 0) * 100)}% elapsed · restarts from the beginning · consider another novelty family</small></button>) : <div className="nothing-progress"><span>Nothing unfinished</span><p>Completed or ended encounters never continue automatically.</p></div>}
+      {resumable.length ? resumable.map((manifest) => <button type="button" key={manifest.id} onClick={() => { prepare(manifest); }}><span>Earlier progress</span><strong>{manifest.catalogue.displayTitle}</strong><i><b style={{ width: `${Math.floor((progress[manifest.id] ?? 0) * 100)}%` }} /></i><small>{Math.floor((progress[manifest.id] ?? 0) * 100)}% elapsed · restarts from the beginning</small></button>) : <div className="nothing-progress"><span>Nothing unfinished</span><p>Completed or ended encounters never continue automatically.</p></div>}
       <button className="continue-queue" type="button" onClick={() => { setQueueOpen(true); }}><span>Your watchlist</span><strong>{queue.length} encounters · {Math.round(queuedSeconds)} sec</strong><small>Nothing starts automatically.</small></button>
     </div>
   </section>;
@@ -70,7 +70,7 @@ function ResumeSection({ app }: { app: CatalogueViewModel }) {
 
 function Navigation({ app, onNavigate }: { app: CatalogueViewModel; onNavigate: () => void }) {
   const { queue, setCuratorOpen, setDataOpen, setQueueOpen } = app;
-  return <><a href="#scenes" aria-current="page" onClick={onNavigate}>Scenes</a><button type="button" onClick={() => { onNavigate(); setQueueOpen(true); }}>Watchlist <b>{queue.length}</b></button><button type="button" onClick={() => { onNavigate(); setDataOpen(true); }}>Observations</button><button type="button" onClick={() => { onNavigate(); setCuratorOpen(true); }}>Curator</button><button type="button" onClick={() => { onNavigate(); setDataOpen(true); }}>Local data</button></>;
+  return <><a href="#scenes" aria-current="page" onClick={onNavigate}>Scenes</a><button type="button" onClick={() => { onNavigate(); setQueueOpen(true); }}>Watchlist <b>{queue.length}</b></button><button type="button" onClick={() => { onNavigate(); setDataOpen(true); }}>Your records</button><button type="button" onClick={() => { onNavigate(); setCuratorOpen(true); }}>Curator</button></>;
 }
 
 export function Catalogue({ app, children }: { app: CatalogueViewModel; children?: ReactNode }) {
