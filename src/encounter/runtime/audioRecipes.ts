@@ -21,8 +21,8 @@ export interface VoicePlan { readonly layers: readonly VoiceLayer[]; }
 
 // Recipe limits: layer peak gain <= 0.8 before the master stage, onset >= 15 ms so nothing startles,
 // and no event loops or runs longer than 1.2 s.
-/** No partial or filter cutoff exceeds this, keeping every event ordinary and non-ultrasonic. */
-const MAX_FREQUENCY_HZ = 12_000;
+/** No partial or filter cutoff exceeds this, keeping every event below ultrasonic content. */
+export const MAX_FREQUENCY_HZ = 16_000;
 
 function mulberry32(seed: number): () => number {
   let state = seed >>> 0;
@@ -52,21 +52,21 @@ function grainEnvelope(cursor: number, attackMs: number, holdMs: number, release
   return [silence(cursor), { atMs: cursor + attackMs, gain: peakGain }, { atMs: cursor + attackMs + holdMs, gain: peakGain * 0.5 }, silence(cursor + attackMs + holdMs + releaseMs)];
 }
 
-/** A soft 2-3 note chirp with a gentle pitch glide; never a rapid alarm-like trill. */
+/** A soft 2-3 note chirp with a gentle pitch glide; never a rapid alarm-like trill. Each note adds an octave partial and a tiny bandpassed click. */
 function ordinaryCallPlan(random: () => number): VoicePlan {
   const noteCount = random() < 0.5 ? 2 : 3;
-  const layers: OscillatorLayer[] = [];
+  const layers: VoiceLayer[] = [];
   let cursor = 0;
   for (let note = 0; note < noteCount; note += 1) {
     const attackMs = jitter(random, 20, 40);
     const holdMs = jitter(random, 60, 100);
     const releaseMs = jitter(random, 40, 70);
     const startHz = jitter(random, 2_200, 4_200);
-    layers.push({
-      kind: "oscillator", waveform: "sine", filterCutoffHz: 6_000,
-      frequencyHz: [clampHz(startHz), clampHz(startHz + jitter(random, -400, 500))],
-      gain: grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, 0.35, 0.55)),
-    });
+    const endHz = startHz + jitter(random, -400, 500);
+    const peak = jitter(random, 0.35, 0.55);
+    layers.push({ kind: "oscillator", waveform: "sine", filterCutoffHz: 6_000, frequencyHz: [clampHz(startHz), clampHz(endHz)], gain: grainEnvelope(cursor, attackMs, holdMs, releaseMs, peak) });
+    layers.push({ kind: "oscillator", waveform: "sine", filterCutoffHz: 12_000, frequencyHz: [clampHz(startHz * 2), clampHz(endHz * 2)], gain: grainEnvelope(cursor, attackMs, holdMs, releaseMs, peak * 0.3) });
+    layers.push({ kind: "noise", filterType: "bandpass", filterCutoffHz: clampHz(startHz), filterQ: 4, gain: grainEnvelope(cursor, jitter(random, 15, 20), jitter(random, 0, 5), jitter(random, 20, 40), peak * 0.4) });
     cursor += attackMs + holdMs + releaseMs + (note < noteCount - 1 ? jitter(random, 40, 90) : 0);
   }
   return { layers };
@@ -138,11 +138,17 @@ function leafScratchPlan(random: () => number): VoicePlan {
   return { layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 1_500, 3_500), filterQ: jitter(random, 1.5, 3), gain: points }] };
 }
 
-/** A low-passed noise swoosh, about 500ms. */
+/** Irregular, softer band-passed noise grains (one voice per grain, as a layer has one filter), about 500ms. */
 function fabricDragPlan(random: () => number): VoicePlan {
-  const durationMs = jitter(random, 420, 560);
-  const points: GainPoint[] = [silence(0), { atMs: jitter(random, 60, 120), gain: jitter(random, 0.25, 0.4) }, { atMs: durationMs * 0.6, gain: jitter(random, 0.14, 0.28) }, silence(durationMs)];
-  return { layers: [{ kind: "noise", filterType: "lowpass", filterCutoffHz: jitter(random, 500, 1_000), filterQ: 0.6, gain: points }] };
+  const grainCount = 6 + Math.floor(random() * 4);
+  const slotMs = jitter(random, 400, 550) / grainCount;
+  const layers: VoiceLayer[] = [];
+  let cursor = 0;
+  for (let grain = 0; grain < grainCount; grain += 1) {
+    layers.push({ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 2_000, 8_000), filterQ: jitter(random, 1.2, 2.5), gain: grainEnvelope(cursor, jitter(random, 16, 30), jitter(random, 6, 14), jitter(random, 18, 30), jitter(random, 0.14, 0.24)) });
+    cursor += slotMs * jitter(random, 0.8, 1.2);
+  }
+  return { layers };
 }
 
 const recipes: Record<string, (random: () => number) => VoicePlan> = {

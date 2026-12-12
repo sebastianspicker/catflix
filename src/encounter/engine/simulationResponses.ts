@@ -17,15 +17,17 @@ const responseRules = new Map<string, ContactResponse>([
   ["paper-moth:landed:*", "land"],
   ["paper-moth:*:*", "reroute"],
   ["beetle-under-the-fern:sheltering:*", "hide"],
-  ["beetle-under-the-fern:*:occlusion", "hide"],
+  ["beetle-under-the-fern:reappearing:*", "hide"],
   ["beetle-under-the-fern:*:reappearance", "reverse"],
   ["beetle-under-the-fern:*:*", "pause"],
   ["red-string:resting:*", "pause"],
   ["red-string:*:*", "redirect"],
 ]);
 
-export function signatureEffect(sceneId: SceneId, phase: EncounterPhase, actor: Pick<SceneActorSnapshot, "x" | "y">): SceneSnapshot["signatureEffect"] {
-  if (phase !== "contact-response" && phase !== "finale") return undefined;
+export function signatureEffect(sceneId: SceneId, phase: EncounterPhase, actors: readonly (Pick<SceneActorSnapshot, "x" | "y"> & { responseUntilMs: number })[], elapsedMs: number): SceneSnapshot["signatureEffect"] {
+  // Only after a real contact response is still active, or in the finale.
+  const actor = phase === "finale" ? actors[0] : actors.find((candidate) => candidate.responseUntilMs > elapsedMs);
+  if (!actor) return undefined;
   return { kind: signatureKinds.get(sceneId) ?? "slack-curve", x: actor.x, y: actor.y, alpha: phase === "finale" ? .16 : .11 };
 }
 

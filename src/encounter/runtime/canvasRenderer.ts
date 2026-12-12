@@ -1,6 +1,6 @@
 import type { SceneActorSnapshot, SceneMotionMode, SceneScore, SceneSnapshot, VariantSelection } from "../../domain";
 import { publicUrl } from "../../paths";
-import { coverRect, drawOccluder, interpolateActor, orderedActors, poseAnchor, poseCrop, ropeCurve, spriteUsesHorizontalFlip } from "./renderGeometry";
+import { birdWingColors, birdWingPolygon, buildForegroundCanvas, coverRect, drawOccluder, interpolateActor, mothWingHalves, orderedActors, poseAnchor, poseCrop, ropeCurve, spriteUsesHorizontalFlip } from "./renderGeometry";
 
 export interface EncounterVisualAssets { backgroundUrl: string; poseSheetUrl: string; ropeTextureUrl?: string; }
 
@@ -20,11 +20,14 @@ interface CanvasRendererState {
   ropePattern: CanvasPattern | null;
   backdropCanvas: HTMLCanvasElement | undefined;
   backdropCanvasKey: string | undefined;
+  foregroundCanvas: HTMLCanvasElement | undefined;
   size: { width: number; height: number };
   resizeObserver: ResizeObserver | undefined;
 }
 
 const maximumPixelRatio = 2;
+const plateAlpha = .78; // identical for both variants: "enhanced" lifts the subject, not the scene
+const stageColor = "#111411";
 const hexColorCache = new Map<number, string>();
 const hexColor = (color: number): string => {
   const cached = hexColorCache.get(color);
@@ -60,6 +63,7 @@ function createRendererState(options: CanvasSimulationRendererOptions): CanvasRe
     ropePattern: null,
     backdropCanvas: undefined,
     backdropCanvasKey: undefined,
+    foregroundCanvas: undefined,
     size: measureCanvasSize(options.canvas),
     resizeObserver: undefined,
   };
@@ -82,8 +86,12 @@ function renderFrame(renderer: CanvasRendererState, state: SceneSnapshot, sceneM
   const { width, height } = applyCanvasSize(renderer);
   beginFrame(context, width, height);
   drawBackdrop(renderer, context, width, height);
+  // Subject lift for "enhanced"; older browsers ignore context.filter harmlessly.
+  if (renderer.options.variant.figureGround === "enhanced") context.filter = "brightness(1.25)";
   for (const actor of orderedActors(state)) drawActor(renderer, context, interpolateActor(actor, state.interpolationAlpha), width, height);
   drawRope(renderer, context, state, width, height, sceneMotionMode);
+  context.filter = "none";
+  if (renderer.foregroundCanvas) context.drawImage(renderer.foregroundCanvas, 0, 0);
   drawSignature(context, state, width, height);
   drawOccluder(renderer.options.score.id, {
     fillStyle: (color, alpha) => {
@@ -112,7 +120,7 @@ function applyCanvasSize(renderer: CanvasRendererState): { width: number; height
 
 function beginFrame(context: CanvasRenderingContext2D, width: number, height: number): void {
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.fillStyle = "#111411";
+  context.fillStyle = stageColor;
   context.fillRect(0, 0, width, height);
 }
 
@@ -132,10 +140,11 @@ function rebuildBackdropCanvas(renderer: CanvasRendererState, width: number, hei
   const offscreenContext = offscreen.getContext("2d");
   if (!offscreenContext) return;
   const cover = coverRect(backdrop.naturalWidth, backdrop.naturalHeight, width, height);
-  offscreenContext.globalAlpha = options.variant.figureGround === "enhanced" ? 0.52 : 0.78;
+  offscreenContext.globalAlpha = plateAlpha;
   offscreenContext.drawImage(backdrop, cover.x, cover.y, cover.width, cover.height);
   offscreenContext.globalAlpha = 1;
   renderer.backdropCanvas = offscreen;
+  renderer.foregroundCanvas = options.score.occlusionZones.length ? buildForegroundCanvas(backdrop, options.score.occlusionZones, width, height, plateAlpha, stageColor) : undefined;
   renderer.backdropCanvasKey = key;
 }
 
@@ -151,7 +160,29 @@ function drawActor(renderer: CanvasRendererState, context: CanvasRenderingContex
   context.translate(actor.x * width, actor.y * height);
   context.rotate(actor.angle);
   context.scale(actor.scaleX * (spriteUsesHorizontalFlip(options.score.id) && actor.facing < 0 ? -1 : 1), actor.scaleY);
-  context.drawImage(poses, crop.x, crop.y, crop.width, crop.height, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
+  if (options.score.id === "paper-moth" && actor.wing !== 0) {
+    for (const half of mothWingHalves(crop, actor.wing, anchor.x)) {
+      const halfWidth = half.widthFraction * displayWidth * half.scale;
+      context.drawImage(poses, half.src.x, half.src.y, half.src.width, half.src.height, half.edge * displayWidth - (half.side < 0 ? halfWidth : 0), -displayHeight * anchor.y, halfWidth, displayHeight);
+    }
+  } else context.drawImage(poses, crop.x, crop.y, crop.width, crop.height, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
+  context.restore();
+  if (options.score.id === "balcony-birds" && actor.wing !== 0) drawBirdWing(context, actor, displayWidth, width, height, options.variant.figureGround === "enhanced");
+}
+
+function drawBirdWing(context: CanvasRenderingContext2D, actor: SceneActorSnapshot, displayWidth: number, width: number, height: number, enhanced: boolean): void {
+  const colors = birdWingColors(enhanced);
+  const polygon = birdWingPolygon(actor, displayWidth, width, height);
+  context.save();
+  context.filter = "none"; // the enhanced palette already lifts the wing, matching Phaser
+  context.globalAlpha = actor.alpha;
+  for (const [points, color] of [[polygon.fill, colors.fill], [polygon.edge, colors.edge]] as const) {
+    context.fillStyle = color;
+    context.beginPath();
+    points.forEach((point, index) => { if (index === 0) context.moveTo(point.x, point.y); else context.lineTo(point.x, point.y); });
+    context.closePath();
+    context.fill();
+  }
   context.restore();
 }
 
@@ -163,7 +194,7 @@ function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext
   context.save();
   context.globalAlpha = actor.alpha;
   context.lineCap = "round";
-  context.strokeStyle = renderer.ropePattern ?? "#a92d2f";
+  context.strokeStyle = renderer.ropePattern ?? "#d0504f";
   context.lineWidth = Math.max(5, width * 0.01);
   context.beginPath();
   context.moveTo(curve.start.x, curve.start.y);

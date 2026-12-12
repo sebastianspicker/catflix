@@ -138,7 +138,7 @@ class EncounterRuntimeController implements EncounterRuntime {
   private advance(delta: number): SceneSnapshot {
     const state = this.simulation.advance(clampSimulationDelta(delta));
     this.canvasRenderer.render(state, this.preferences.sceneMotionMode);
-    this.audioPlayer.play(state.soundEvents, this.soundEnabled);
+    this.audioPlayer.play(state.soundEvents, this.soundEnabled && !state.complete);
     this.notifyCallbacks(state);
     return state;
   }

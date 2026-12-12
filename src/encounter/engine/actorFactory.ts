@@ -20,6 +20,13 @@ export interface MutableActor extends SceneActorSnapshot {
   posePhase: number;
   surfaceVx: number;
   surfaceVy: number;
+  turnStartMs: number;
+  foldPhase: number;
+  landingCycle: number;
+  /** No darts until this time; set on every actor by any accepted contact. */
+  calmUntilMs: number;
+  /** The authored behaviour actually being performed, unlike the renderer label in animationState. */
+  behaviorState: SceneActorSnapshot["animationState"];
 }
 
 interface RandomSource {
@@ -42,6 +49,6 @@ function createActor(sceneId: SceneId, index: number, random: RandomSource): Mut
     stretchX: 1, stretchY: 1, facing: direction.x < 0 ? -1 : 1, motionEnergy: 0, animationState: "resting", poseFrame: 0, stateProgress: 0,
     depth: 2 + placement.y, alpha: 1, scaleX: 1, scaleY: 1, pauseUntilMs: 0, hiddenUntilMs: 0, responseUntilMs: 0, baseScale,
     previous: { x: placement.x, y: placement.y, angle: 0, scale: baseScale },
-    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, posePhase: random.next(), surfaceVx: 0, surfaceVy: 0,
+    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, posePhase: random.next(), surfaceVx: 0, surfaceVy: 0, turnStartMs: 0, foldPhase: 0, landingCycle: -1, calmUntilMs: 0, behaviorState: "resting", wing: 0,
   };
 }

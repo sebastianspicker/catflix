@@ -11,16 +11,23 @@ interface SceneAudioPlayer {
 
 export interface AudioPlaybackMetadata {
   provenance?: readonly { eventKind: string; source: string; license: string; eligible: boolean }[] | undefined;
+  ambience?: "water" | "leaves" | "fabric" | undefined;
 }
 
 /** Quiet, household-level master output; the same ceiling the old element volume used. */
 const MASTER_GAIN = 0.08;
-/** No ultrasonic content ever reaches the speaker, even if a layer misbehaves. */
-const MASTER_LOWPASS_HZ = 12_000;
+/** Nothing ultrasonic reaches the speaker, even if a layer misbehaves. */
+const MASTER_LOWPASS_HZ = 16_000;
 const SILENCE_FADE_SECONDS = 0.05;
+/** About 18 dB under event peaks; the bed is felt rather than heard. */
+const BED_LEVEL = 0.04;
+const BED_FADE_IN_SECONDS = 3;
+const BED_FADE_OUT_SECONDS = 0.5;
+const BED_FILTERS = { water: { type: "lowpass", hz: 500, q: 0.7 }, leaves: { type: "bandpass", hz: 2_500, q: 0.8 }, fabric: { type: "bandpass", hz: 1_200, q: 0.7 } } as const;
 
 interface MasterChain { context: AudioContext; master: GainNode; }
 interface ActiveVoice { fadeOut(): void; }
+interface AmbienceBed { fadeOut(): void; }
 
 function resolveAudioContextClass(): typeof AudioContext | undefined {
   const scope = globalThis as typeof globalThis & { webkitAudioContext?: typeof AudioContext };
@@ -122,14 +129,60 @@ function scheduleVoice(chain: MasterChain, plan: VoicePlan, x: number, cache: { 
   };
 }
 
+function startBed(chain: MasterChain, ambience: NonNullable<AudioPlaybackMetadata["ambience"]>, cache: { buffer?: AudioBuffer }): AmbienceBed {
+  const { context } = chain;
+  const now = context.currentTime;
+  const spec = BED_FILTERS[ambience];
+  const source = context.createBufferSource();
+  source.buffer = noiseBuffer(context, cache);
+  source.loop = true;
+  const filter = context.createBiquadFilter();
+  filter.type = spec.type;
+  filter.frequency.value = spec.hz;
+  filter.Q.value = spec.q;
+  const level = context.createGain();
+  level.gain.value = BED_LEVEL;
+  // A slow LFO swells the level so the bed breathes instead of hissing flat.
+  const lfo = context.createOscillator();
+  lfo.type = "sine";
+  lfo.frequency.value = 0.07 + Math.random() * 0.08;
+  const lfoDepth = context.createGain();
+  lfoDepth.gain.value = BED_LEVEL * 0.4;
+  const fade = context.createGain();
+  fade.gain.setValueAtTime(0, now);
+  fade.gain.linearRampToValueAtTime(1, now + BED_FADE_IN_SECONDS);
+  source.connect(filter);
+  filter.connect(level);
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(level.gain);
+  level.connect(fade);
+  fade.connect(chain.master);
+  source.start(now);
+  lfo.start(now);
+  const sources = [source, lfo];
+  source.addEventListener("ended", () => { fade.disconnect(); level.disconnect(); lfoDepth.disconnect(); filter.disconnect(); }, { once: true });
+  return {
+    fadeOut: (): void => {
+      const at = context.currentTime;
+      const end = at + BED_FADE_OUT_SECONDS;
+      fade.gain.cancelScheduledValues(at);
+      fade.gain.setValueAtTime(fade.gain.value, at);
+      fade.gain.linearRampToValueAtTime(0, end);
+      sources.forEach((node) => { try { node.stop(end); } catch { /* already stopped */ } });
+    },
+  };
+}
+
 export function createSceneAudioPlayer(audioMetadata: AudioPlaybackMetadata | undefined): SceneAudioPlayer {
   const isEligibleKind = (kind: string): boolean => audioMetadata?.provenance?.some((record) => record.eventKind === kind && record.eligible) ?? false;
   const noiseBufferCache: { buffer?: AudioBuffer } = {};
   let chain: MasterChain | undefined;
   let recipes: typeof import("./audioRecipes") | undefined;
   let activeVoice: ActiveVoice | undefined;
+  let bed: AmbienceBed | undefined;
 
-  const silence = (): void => { activeVoice?.fadeOut(); activeVoice = undefined; };
+  const stopBed = (): void => { bed?.fadeOut(); bed = undefined; };
+  const silence = (): void => { activeVoice?.fadeOut(); activeVoice = undefined; stopBed(); };
 
   const enable = async (): Promise<void> => {
     const AudioContextClass = resolveAudioContextClass();
@@ -140,7 +193,9 @@ export function createSceneAudioPlayer(audioMetadata: AudioPlaybackMetadata | un
   };
 
   const play = (events: readonly SoundEvent[], enabled: boolean): void => {
-    if (!enabled || !chain || !recipes) return;
+    if (!enabled) { stopBed(); return; }
+    if (!chain || !recipes) return;
+    if (audioMetadata?.ambience && !bed) bed = startBed(chain, audioMetadata.ambience, noiseBufferCache);
     for (const event of events) {
       if (!isEligibleKind(event.kind)) continue;
       activeVoice?.fadeOut(); // Never cut a sounding voice off abruptly.

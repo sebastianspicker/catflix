@@ -1,5 +1,5 @@
 import type { MotionStrategy } from "./motionTypes";
-import { accelerateAndMove, advancePoseBySpeed, easeInOut, rotateVelocity, steer } from "./motionMath";
+import { accelerateAndMove, advancePoseBySpeed, easeInOut, rotateVelocity, steer, withDart } from "./motionMath";
 import { clamp, pulse, smoothstep } from "./simulationMath";
 import { isLowMotion } from "./simulationTiming";
 import type { MutableActor } from "./actorFactory";
@@ -11,7 +11,7 @@ export const advanceBeetle: MotionStrategy = (actor, time, deltaSeconds, reduced
   const approach = behavior.state === "crawling" ? smoothstep(.68, 1, progress) : 0;
   if (approach > 0) steerTowardShelter(actor, deltaSeconds, approach, context.score);
   rotateVelocity(actor, Math.sin(motion.seconds * 1.1) * deltaSeconds * .12 * motion.activity);
-  const speed = accelerateAndMove(actor, context.score.baseSpeed * (.48 + motion.stride * .38) * motion.activity * reducedScale, deltaSeconds, context.score);
+  const speed = accelerateAndMove(actor, withDart(actor, time, behavior, context.score.baseSpeed * (.48 + motion.stride * .38) * motion.activity * reducedScale, context), deltaSeconds, context.score);
   Object.assign(actor, beetlePresentationFor({ actor, motion, deltaSeconds, speed, maxSpeed: context.score.maxSpeed, baseSpeed: context.score.baseSpeed, reducedScale, lowMotion }));
 };
 
@@ -28,7 +28,7 @@ const beetleMotionFor = (time: number, state: string, progress: number, motionVa
 };
 
 const steerTowardShelter = (actor: MutableActor, deltaSeconds: number, approach: number, score: SceneScore): void => {
-  const shelter = actor.turnBias < 0 ? { x: .25, y: .44 } : { x: .75, y: .6 };
+  const shelter = actor.turnBias < 0 ? { x: .3, y: .4 } : { x: .7, y: .55 };
   steer(actor, shelter.x - actor.x, shelter.y - actor.y, deltaSeconds, 2.2 * approach, score);
 };
 

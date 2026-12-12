@@ -1,11 +1,13 @@
-import type { EncounterBeat, SceneId, SceneScore } from "../../domain";
+import type { EncounterBeat, SceneId } from "../../domain";
 import type { MutableActor } from "./actorFactory";
 import { advanceBeetle } from "./motionBeetle";
 import { advanceBird } from "./motionBird";
 import { advanceKoi, advanceString } from "./motionKoiString";
 import { advanceMoth } from "./motionMoth";
-import { advanceAuthoredActor, applyOcclusion, syncRendererFields } from "./motionRuntime";
+import { advanceAuthoredActor, applyCrouch, applyOcclusion, syncRendererFields } from "./motionRuntime";
 import type { ActorMotionContext, MotionStrategy } from "./motionTypes";
+
+export { scenePhaseAt } from "./simulationTiming";
 
 const sceneStrategies: Readonly<Record<SceneId, MotionStrategy>> = {
   "balcony-birds": advanceBird,
@@ -13,18 +15,6 @@ const sceneStrategies: Readonly<Record<SceneId, MotionStrategy>> = {
   "paper-moth": advanceMoth,
   "beetle-under-the-fern": advanceBeetle,
   "red-string": advanceString,
-};
-
-export const scenePhaseAt = (score: SceneScore, timeMs: number): EncounterBeat => {
-  const weights = score.encounter.map((beat) => (beat.durationMs[0] + beat.durationMs[1]) / 2), total = weights.reduce((sum, value) => sum + value, 0);
-  let cursor = Math.min(timeMs, score.durationMs - Number.EPSILON) / score.durationMs * total;
-  for (let index = 0; index < score.encounter.length; index += 1) {
-    const weight = weights.at(index), encounter = score.encounter.at(index);
-    if (weight === undefined || encounter === undefined) break;
-    if (cursor < weight) return encounter;
-    cursor -= weight;
-  }
-  return score.encounter.at(-1) ?? score.encounter[0]!;
 };
 
 export const advanceActorForFixedStep = (actor: MutableActor, encounter: EncounterBeat, deltaMs: number, context: ActorMotionContext): void => {
@@ -36,9 +26,18 @@ export const advanceActorForFixedStep = (actor: MutableActor, encounter: Encount
   advanceAuthoredActor(sceneStrategies, actor, deltaMs, context); applyOcclusion(actor, context); syncRendererFields(actor, context);
 };
 
-const resetVisualState = (actor: MutableActor): void => { actor.opacity = 1; actor.stretchX = 1; actor.stretchY = 1; actor.scale = actor.baseScale; actor.motionEnergy = 0; actor.state = "moving"; };
+const resetVisualState = (actor: MutableActor): void => { actor.opacity = 1; actor.stretchX = 1; actor.stretchY = 1; actor.scale = actor.baseScale; actor.motionEnergy = 0; actor.state = "moving"; actor.wing = 0; };
 const pauseActor = (actor: MutableActor, showContactResponse: boolean, context: ActorMotionContext): void => {
   actor.visible = true; actor.state = "paused"; actor.currentSpeed = 0; actor.propulsion = 0; actor.motionEnergy = 0;
-  if (showContactResponse) actor.scale = actor.baseScale * (1 + (actor.responseUntilMs > context.elapsedMs ? .055 : 0));
+  turnHead(actor, context.elapsedMs);
+  if (showContactResponse) applyCrouch(actor, context.elapsedMs);
   syncRendererFields(actor, context, true);
+};
+// Facing flips at the midpoint of a 250 ms squeeze; a negative turnStartMs marks the flip as done.
+const turnHead = (actor: MutableActor, elapsedMs: number): void => {
+  if (actor.turnStartMs === 0) return;
+  const turn = elapsedMs - Math.abs(actor.turnStartMs);
+  if (turn < 0) return;
+  if (turn >= 125 && actor.turnStartMs > 0) { actor.facing = actor.facing === 1 ? -1 : 1; actor.turnStartMs = -actor.turnStartMs; }
+  if (turn < 250) actor.stretchX = Math.abs(Math.cos(Math.PI * turn / 250));
 };

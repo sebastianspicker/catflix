@@ -58,6 +58,11 @@ One study's sample size and another's publication year in the source list
 haven't been confirmed against the original papers yet. Neither changes what
 Catflix does.
 
+**Screenshots show the scenes before the December 2026 rework.**
+The README, the screenshot tour and the scene posters still show the earlier
+visuals; for example, the koi poster shows the darker fish. The scenes
+themselves are current.
+
 ## Behaving as designed
 
 - **Importing replaces everything.** Confirming an import replaces all of your

@@ -234,6 +234,24 @@ event then synthesizes quiet, source-coherent sound — sound that seems to
 come from the thing making it on screen — rather than loading a pre-recorded
 sound file.
 
+A sound event fires when a subject enters a state mapped to that sound (a
+bird taking off, a beetle starting to crawl or sheltering), at least 7
+seconds after the previous one (14 for the koi). A hidden subject can still
+make its sound, so a cat can follow it by ear. Every partial and filter
+stays at or below 16 kHz. Koi, beetle and string scenes also play an optional
+ambience bed while sound is on. It is a filtered noise loop about 18 dB under
+the events, faded in over 3 seconds, and it stops on pause, on sound off and
+at the end.
+
+Hiding is drawn, not faded. Each scene's occlusion zones are copied from the
+background plate into a cover layer that the renderers draw above the
+subjects, so a subject passes behind the real planter, fern or lily pads. The
+engine only records that a subject is mostly inside a zone. Behaviour cycles
+are seeded per cycle, so a scene never repeats the same loop exactly. The
+invitation and rest beats switch subjects to their resting behaviour, and the
+finale holds the resting pose. Wing motion is drawn in code: the moth's wing
+halves fold toward its body, and the bird gets a paper-cut wing in flight.
+
 ## How local data works
 
 `src/local-data/` is the only module allowed to own persistence, and it owns

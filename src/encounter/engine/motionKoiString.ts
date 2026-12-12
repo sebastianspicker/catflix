@@ -1,5 +1,5 @@
 import type { MotionStrategy } from "./motionTypes";
-import { accelerateAndMove, easeInOut, rotateVelocity, steer } from "./motionMath";
+import { accelerateAndMove, easeInOut, rotateVelocity, steer, withDart } from "./motionMath";
 import { clamp, lerp, normalize, pulse, smoothstep } from "./simulationMath";
 import { isLowMotion } from "./simulationTiming";
 
@@ -13,7 +13,7 @@ export const advanceKoi: MotionStrategy = (actor, time, deltaSeconds, reducedSca
   // travel speed rather than only the propulsion target, so a gliding koi sways visibly less than
   // a swimming one and the curve settles smoothly as speed decays.
   const speedFraction = clamp(speed / context.score.maxSpeed, 0, 1), sway = Math.sin(actor.posePhase * Math.PI * 2) + Math.sin(actor.posePhase * Math.PI * 4) * .32, tail = sway * speedFraction * motion.tail;
-  actor.angle = Math.atan2(actor.vy, actor.vx) - Math.PI / 2; actor.scale = actor.baseScale * (1 + depth * motion.depth); actor.opacity = .92 + depth * .05; actor.stretchX = 1 + tail * .012; actor.stretchY = 1 - Math.abs(tail) * .008; actor.motionEnergy = clamp(speed / context.score.maxSpeed + propulsion * .35, 0, 1); actor.propulsion = propulsion; actor.posePhase = (actor.posePhase + deltaSeconds * (gliding ? .025 : .08 + propulsion * .32)) % 1; actor.state = "moving";
+  actor.angle = Math.atan2(actor.vy, actor.vx) - Math.PI / 2; actor.scale = actor.baseScale * (1 + depth * motion.depth); actor.opacity = 1; actor.stretchX = 1 + tail * .012; actor.stretchY = 1 - Math.abs(tail) * .008; actor.motionEnergy = clamp(speed / context.score.maxSpeed + propulsion * .35, 0, 1); actor.propulsion = propulsion; actor.posePhase = (actor.posePhase + deltaSeconds * (gliding ? .025 : .08 + propulsion * .32)) % 1; actor.state = "moving";
 };
 export const advanceString: MotionStrategy = (actor, time, deltaSeconds, reducedScale, behavior, progress, context) => {
   const seconds = time / 1000, resting = behavior.state === "resting", pull = resting ? 0 : pulse((progress * 3) % 1, 0, .68, .12);
@@ -24,7 +24,7 @@ export const advanceString: MotionStrategy = (actor, time, deltaSeconds, reduced
   const targetX = .5 + Math.sin(seconds * .43 + actor.turnBias) * .34, targetY = .53 + Math.sin(seconds * .71 + actor.phase * .0007) * .2 + Math.cos(seconds * .27) * .055, desired = normalize(targetX - actor.x, targetY - actor.y);
   steer(actor, desired.x, desired.y, deltaSeconds, 4.2, context.score);
   const previousSpeed = actor.currentSpeed;
-  const speed = accelerateAndMove(actor, context.score.baseSpeed * ((.58 + .42 * pull) * activity + restCreep) * reducedScale, deltaSeconds, context.score), deformation = Math.sin(seconds * 3.3) * (isLowMotion(context.preferences) ? 0 : 1);
+  const speed = accelerateAndMove(actor, withDart(actor, time, behavior, context.score.baseSpeed * ((.58 + .42 * pull) * activity + restCreep) * reducedScale, context), deltaSeconds, context.score), deformation = Math.sin(seconds * 3.3) * (isLowMotion(context.preferences) ? 0 : 1);
   // Follow-through: a light squash/stretch keyed to the current, measured acceleration rather than
   // a spring, so the rope visibly drags and catches up through a speed change without oscillating.
   const followThrough = clamp((speed - previousSpeed) / deltaSeconds / context.score.maxAcceleration, -1, 1);

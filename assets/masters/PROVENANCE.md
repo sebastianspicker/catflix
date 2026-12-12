@@ -1,7 +1,7 @@
 # Visual asset provenance
 
 This is the public provenance record for the visual assets in content revision
-`2026.08.12.1`.
+`2026.12.12.1`.
 
 ## How these were made
 
@@ -20,6 +20,7 @@ The authored catalogue records these transformations:
 - Pose sheets have a flat matte removed locally and despill applied, then assemble restrained RGBA transform variants.
 - Background plates are locally cropped and encoded as 1920 by 1080 WebP runtime masters.
 - The red-string tile is built locally from original geometric cord strokes.
+- The koi pose sheet and the red-string tile have their luminance lifted locally (alpha unchanged) for dim-room figure-ground separation.
 
 ## Asset register
 
@@ -38,7 +39,7 @@ WebP and AVIF encodings.
 | `koi-pool-master-v3` | `assets/masters/posters/koi.png` | `ebece0a59f161889ba099c3ac415bc7d77c55f93aa3862b61b134304aa7b94de` |
 | `koi-webp-v3` | `/assets/koi.webp` | `fcf799c595b2aee72fe80512d093db11007a93b1901d9135717af3aa2e44bd8a` |
 | `koi-avif-v3` | `/assets/koi.avif` | `d36607d6049ee4bd1412afba4a7efe418d9f77cabce037f4d15fad310c532e91` |
-| `koi-pool-poses-v3` | `/assets/scenes/v2/koi-pool-poses.png` | `bd0028b21a36a4ced22ffc2e32bd91196f3c3122955f1a26ffe3efb6093a74a3` |
+| `koi-pool-poses-v4` | `/assets/scenes/v2/koi-pool-poses.png` | `34b59343d2db66901b47230dbb1b1efa4edb040d0329b175573518f648b43ed0` |
 | `koi-pool-background-v3` | `/assets/scenes/v2/koi-pool-background.webp` | `0253159562484902db8185bf81218488e89a845ec7e2d84f64d4eec9a3afa890` |
 | `paper-moth-master-v3` | `assets/masters/posters/paper-moth.png` | `9cf8da6b37619b4c4ad3f580cb32db68824db59843421527c33650f8c0870461` |
 | `paper-moth-webp-v3` | `/assets/paper-moth.webp` | `d903952df6b7483a704419d6be5509dd01870a6c923c633df5525f21f7b18124` |
@@ -54,7 +55,7 @@ WebP and AVIF encodings.
 | `red-string-webp-v3` | `/assets/red-string.webp` | `afa24d334ef1baef65ba6175dd3fdb3e50ffc56c9d8c1e99fca9a778d41f1cec` |
 | `red-string-avif-v3` | `/assets/red-string.avif` | `04091c6dc5020654f74ddb7c45ec56e978797f5202157c2d472c037d938f575a` |
 | `red-string-textures-v3` | `/assets/scenes/v2/red-string-textures.png` | `4d77adaa229f6bc84614acb5d711c493ede6914a88579f0c2e6daeedaec6cb92` |
-| `red-string-rope-tile-v3` | `/assets/scenes/v2/red-string-tile.png` | `4a63cce76f8c72aa6a4ada9ed586f54c29446d5b51e24c6884f65477e89caeb8` |
+| `red-string-rope-tile-v4` | `/assets/scenes/v2/red-string-tile.png` | `e93a812552a73d8307320dc7d6b4c15b1e6f03f10386c5abe0063a940bea04bd` |
 | `red-string-background-v3` | `/assets/scenes/v2/red-string-background.webp` | `39c04a572bc8a538f8b4418a822eb0ac45a0c9e77355cbb340bd8459cbc964e5` |
 
 ## Audio

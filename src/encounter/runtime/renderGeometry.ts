@@ -1,8 +1,9 @@
-import type { Point, SceneActorSnapshot, SceneId, SceneMotionMode, SceneSnapshot } from "../../domain";
+import type { Point, SceneActorSnapshot, SceneId, SceneMotionMode, SceneScore, SceneSnapshot } from "../../domain";
 
 /** Pose sheets hold 8 frames (4 by 2); any frame number wraps into that range. */
 const poseIndex = (poseFrame: number): number => ((Math.floor(poseFrame) % 8) + 8) % 8;
 export const poseTextureFrame = (poseFrame: number): string => `pose-${poseIndex(poseFrame)}`;
+export const poseHalfTextureFrame = (poseFrame: number, side: -1 | 1): string => `${poseTextureFrame(poseFrame)}-${side < 0 ? "L" : "R"}`;
 export const spriteUsesHorizontalFlip = (sceneId: SceneId): boolean => sceneId === "balcony-birds";
 export const orderedActors = (state: SceneSnapshot): SceneActorSnapshot[] => [...state.actors].sort((left, right) => left.depth - right.depth);
 
@@ -77,6 +78,84 @@ export function quadraticPoints(start: Point, control: Point, end: Point): Point
     const inverse = 1 - t;
     return { x: inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x, y: inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y };
   });
+}
+
+export interface Rect { x: number; y: number; width: number; height: number }
+
+export interface MothWingHalf {
+  side: -1 | 1;
+  /** Source rect inside the pose sheet. */
+  src: Rect;
+  /** Where the half's inner edge (body axis) sits, as a fraction of the full display width measured from the anchor. */
+  edge: number;
+  /** Horizontal scale: the outer edge folds toward the body as wing grows. */
+  scale: number;
+  /** Width of the half at scale 1, as a fraction of the full display width. */
+  widthFraction: number;
+}
+
+/** Splits a moth pose at its horizontal centre into two halves, each scaled toward the body axis by (1 - wing). */
+export function mothWingHalves(crop: Rect, wing: number, anchorX: number): [MothWingHalf, MothWingHalf] {
+  const leftWidth = Math.floor(crop.width / 2);
+  const edge = leftWidth / crop.width - anchorX;
+  const scale = 1 - wing;
+  return [
+    { side: -1, src: { ...crop, width: leftWidth }, edge, scale, widthFraction: leftWidth / crop.width },
+    { side: 1, src: { ...crop, x: crop.x + leftWidth, width: crop.width - leftWidth }, edge, scale, widthFraction: (crop.width - leftWidth) / crop.width },
+  ];
+}
+
+export const birdWingColors = (enhanced: boolean): { fill: string; edge: string } => enhanced ? { fill: "#5b7ab3", edge: "#3d5287" } : { fill: "#46639b", edge: "#2c3f6e" };
+
+type WingPoint = readonly [number, number];
+const wingOutline: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.6, .13]];
+const wingEdgeBand: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.75, -.04], [.3, -.09]];
+
+/** Paper-cut wing (fill plus a thin leading-edge band) in screen space, rooted on the bird's back and raised by wing * 50 degrees. */
+export function birdWingPolygon(actor: SceneActorSnapshot, displayWidth: number, width: number, height: number): { fill: Point[]; edge: Point[] } {
+  const anchor = poseAnchor("balcony-birds", actor.poseFrame);
+  const length = displayWidth * .45;
+  const theta = actor.wing * 50 * Math.PI / 180;
+  // Shoulder: on the back, slightly above and behind the body centre (the sprite faces +x before mirroring).
+  const shoulder = { x: (.5 - anchor.x - .08) * displayWidth, y: (.5 - anchor.y) * displayWidth * .8 - .08 * displayWidth };
+  const along = { x: -Math.cos(theta), y: -Math.sin(theta) };
+  const across = { x: -Math.sin(theta), y: Math.cos(theta) };
+  const cos = Math.cos(actor.angle);
+  const sin = Math.sin(actor.angle);
+  const place = ([u, v]: WingPoint): Point => {
+    const x = (shoulder.x + along.x * u * length + across.x * v * length) * actor.facing;
+    const y = shoulder.y + along.y * u * length + across.y * v * length;
+    return { x: actor.x * width + x * cos - y * sin, y: actor.y * height + x * sin + y * cos };
+  };
+  return {
+    fill: wingOutline.map(place),
+    edge: wingEdgeBand.map(place),
+  };
+}
+
+/**
+ * Offscreen copy of the plate inside each occlusion zone (stage colour first, then the plate at its
+ * background alpha), so drawing it over actors makes them pass behind the real planter, pots or fern.
+ */
+export function buildForegroundCanvas(plate: CanvasImageSource & { width: number; height: number }, zones: SceneScore["occlusionZones"], width: number, height: number, plateAlpha: number, stageColor: string): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) return canvas;
+  const cover = coverRect(plate.width, plate.height, width, height);
+  for (const zone of zones) {
+    context.save();
+    context.beginPath();
+    context.rect(zone.minX * width, zone.minY * height, (zone.maxX - zone.minX) * width, (zone.maxY - zone.minY) * height);
+    context.clip();
+    context.fillStyle = stageColor;
+    context.fillRect(0, 0, width, height);
+    context.globalAlpha = plateAlpha;
+    context.drawImage(plate, cover.x, cover.y, cover.width, cover.height);
+    context.restore();
+  }
+  return canvas;
 }
 
 interface OccluderSurface {

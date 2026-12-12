@@ -1,38 +1,43 @@
 import type { MutableActor } from "./actorFactory";
-import type { SceneEvent, SceneScore, SoundEvent } from "../../domain";
+import type { AnimationState, SceneEvent, SceneScore, SoundEvent } from "../../domain";
 
 /** The engine sees only audio eligibility, never catalogue manifests or browser media. */
 export interface EncounterAudioMetadata { enabled: boolean; }
 
-const kindAt = (score: SceneScore, elapsedMs: number): string => score.audioEventKinds[Math.floor(elapsedMs / 7000) % score.audioEventKinds.length]!;
-const eligibleActor = (score: SceneScore, actors: MutableActor[], elapsedMs: number, kind: string): MutableActor | undefined => {
-  const actor = actors[Math.floor(elapsedMs / 7000) % actors.length];
-  const mappedState = Object.entries(score.audioEventMappings).find(([eventKind]) => eventKind === kind)?.at(1);
-  return actor && mappedState === actor.animationState && actor.visible ? actor : undefined;
-};
+export interface AudioScheduler { states: AnimationState[]; lastEventMs: number; }
+export const createAudioScheduler = (): AudioScheduler => ({ states: [], lastEventMs: -Infinity });
+
+const mappedKind = (score: SceneScore, state: AnimationState): string | undefined => score.audioEventKinds.find((kind) => score.audioEventMappings[kind]?.includes(state));
 const audioEvent = (kind: string, actor: MutableActor, elapsedMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
   const event = { kind, x: actor.x, y: actor.y, atMs: elapsedMs };
   return { events: [event], frameEvents: [{ type: "audio", ...event }] };
 };
 
-export const updateSceneAudio = (sceneId: string, score: SceneScore, audio: EncounterAudioMetadata | undefined, soundEnabled: boolean, elapsedMs: number, actors: MutableActor[], lastBucket: number): { events: SoundEvent[]; nextBucket: number; frameEvents: SceneEvent[] } => {
-  const bucket = Math.floor(elapsedMs / (sceneId === "koi-pool" ? 14_000 : 7_000));
-  if (!soundEnabled || !audio?.enabled || bucket <= 0 || bucket === lastBucket) return { events: [], nextBucket: lastBucket, frameEvents: [] };
-  const kind = kindAt(score, elapsedMs), actor = eligibleActor(score, actors, elapsedMs, kind);
-  if (!actor) return { events: [], nextBucket: lastBucket, frameEvents: [] };
-  return { ...audioEvent(kind, actor, elapsedMs), nextBucket: bucket };
+/**
+ * A sound fires when an actor enters a mapped authored behaviour, at least 7 s (14 s for koi) after
+ * the last one. Entries follow behaviorState, not the renderer label, so pauses, occlusion and the
+ * finale never count as entries; the state an actor starts in is not an entry either. Visibility
+ * does not matter, so a hidden subject can still rustle.
+ */
+export const updateSceneAudio = (sceneId: string, score: SceneScore, audio: EncounterAudioMetadata | undefined, soundEnabled: boolean, elapsedMs: number, actors: MutableActor[], scheduler: AudioScheduler): { events: SoundEvent[]; frameEvents: SceneEvent[]; actorIndex: number } => {
+  const first = scheduler.states.length === 0;
+  let entered = -1;
+  actors.forEach((actor, index) => { if (!first && entered < 0 && scheduler.states[index] !== actor.behaviorState && mappedKind(score, actor.behaviorState)) entered = index; scheduler.states[index] = actor.behaviorState; });
+  const actor = actors[entered];
+  if (!actor || !soundEnabled || !audio?.enabled || elapsedMs - scheduler.lastEventMs < (sceneId === "koi-pool" ? 14_000 : 7_000)) return { events: [], frameEvents: [], actorIndex: -1 };
+  scheduler.lastEventMs = elapsedMs;
+  return { ...audioEvent(mappedKind(score, actor.behaviorState)!, actor, elapsedMs), actorIndex: entered };
 };
 
 /**
- * Gates a contact-free shadow's scheduled event against the live run: the live actor at the same
- * time-derived slot must independently be visible and in the mapped state, the live run must not
- * be in a rest window, and no contact may have been accepted within the scene's quiet window
- * before this instant. Every condition can only remove an event, so live sound events stay a
- * subset of the shadow's — contact responses never add sound.
+ * Gates a contact-free shadow's scheduled event against the live run: the live actor that owns
+ * the event must independently be in a state mapped to that kind, the live run must not be in a
+ * rest window, and no contact may have been accepted within the scene's quiet window before this
+ * instant. Every condition can only remove an event, so live sound events stay a subset of the
+ * shadow's — contact responses never add sound.
  */
-export const admitLiveSoundEvent = (score: SceneScore, shadowEvents: SoundEvent[], liveActors: MutableActor[], elapsedMs: number, forcedRestUntilMs: number, refractoryUntilMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
-  const shadowEvent = shadowEvents[0];
-  if (!shadowEvent || elapsedMs < forcedRestUntilMs || elapsedMs < refractoryUntilMs) return { events: [], frameEvents: [] };
-  const actor = eligibleActor(score, liveActors, elapsedMs, shadowEvent.kind);
-  return actor ? audioEvent(shadowEvent.kind, actor, elapsedMs) : { events: [], frameEvents: [] };
+export const admitLiveSoundEvent = (score: SceneScore, shadow: { events: SoundEvent[]; actorIndex: number }, liveActors: MutableActor[], elapsedMs: number, forcedRestUntilMs: number, refractoryUntilMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
+  const shadowEvent = shadow.events[0], actor = liveActors[shadow.actorIndex];
+  if (!shadowEvent || !actor || elapsedMs < forcedRestUntilMs || elapsedMs < refractoryUntilMs) return { events: [], frameEvents: [] };
+  return score.audioEventMappings[shadowEvent.kind]?.includes(actor.behaviorState) ? audioEvent(shadowEvent.kind, actor, elapsedMs) : { events: [], frameEvents: [] };
 };

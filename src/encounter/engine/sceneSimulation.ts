@@ -2,7 +2,7 @@ import type { SceneEvent, SceneScore, SceneSimulation, SceneSnapshot, Simulation
 import { createActors } from "./actorFactory";
 import { advanceActorForFixedStep, scenePhaseAt } from "./actorMotion";
 import { ContactController } from "./contactController";
-import { admitLiveSoundEvent, updateSceneAudio } from "./sceneAudio";
+import { admitLiveSoundEvent, createAudioScheduler, updateSceneAudio } from "./sceneAudio";
 import { FixedSceneClock, SeededRandom } from "./sceneClock";
 import { sceneSnapshot } from "./sceneSnapshot";
 import { isLowMotion } from "./simulationTiming";
@@ -16,7 +16,7 @@ export const createSceneSimulationEngine = (score: SceneScore, audio: EncounterA
   // sound. It has no observable surface of its own and is absent whenever contacts or sound are impossible.
   const hasShadow = score.audioEventKinds.length > 0 && audio?.enabled === true && variants.sound === "on" && preferences.playbackMode !== "tv-passive";
   const clock = new FixedSceneClock();
-  let random = new SeededRandom(seed), elapsedMs = 0, lastSoundBucket = -1, shadowSoundBucket = -1, completionSent = false;
+  let random = new SeededRandom(seed), elapsedMs = 0, liveScheduler = createAudioScheduler(), shadowScheduler = createAudioScheduler(), completionSent = false;
   const actorCount = isLowMotion(preferences) ? score.lowMotionOverride.actorCount : score.actorCount[0] + Math.floor(random.next() * (score.actorCount[1] - score.actorCount[0] + 1));
   let lastPhase = scenePhaseAt(score, 0).phase, actors = createActors(sceneId, actorCount, random), shadowActors = hasShadow ? structuredClone(actors) : undefined, frameEvents: SceneEvent[] = [], pendingEvents: SceneEvent[] = [], soundEvents: SoundEvent[] = [];
   function advance(deltaMs: number): SceneSnapshot {
@@ -34,13 +34,11 @@ export const createSceneSimulationEngine = (score: SceneScore, audio: EncounterA
     if (shadowActors) {
       const shadowContext = { sceneId, score, variants, preferences, elapsedMs, forcedRestUntilMs: 0 };
       for (const actor of shadowActors) advanceActorForFixedStep(actor, encounter, deltaMs, shadowContext);
-      const scheduled = updateSceneAudio(sceneId, score, audio, variants.sound === "on", elapsedMs, shadowActors, shadowSoundBucket);
-      shadowSoundBucket = scheduled.nextBucket;
-      const admitted = admitLiveSoundEvent(score, scheduled.events, actors, elapsedMs, contacts.state.forcedRestUntilMs, contacts.state.refractoryUntilMs);
+      const scheduled = updateSceneAudio(sceneId, score, audio, variants.sound === "on", elapsedMs, shadowActors, shadowScheduler);
+      const admitted = admitLiveSoundEvent(score, scheduled, actors, elapsedMs, contacts.state.forcedRestUntilMs, contacts.state.refractoryUntilMs);
       frameEvents.push(...admitted.frameEvents);
     } else {
-      const nextAudio = updateSceneAudio(sceneId, score, audio, variants.sound === "on", elapsedMs, actors, lastSoundBucket);
-      lastSoundBucket = nextAudio.nextBucket; frameEvents.push(...nextAudio.frameEvents);
+      frameEvents.push(...updateSceneAudio(sceneId, score, audio, variants.sound === "on", elapsedMs, actors, liveScheduler).frameEvents);
     }
     if (elapsedMs >= score.durationMs && !completionSent) { frameEvents.push({ type: "complete", atMs: elapsedMs }); completionSent = true; }
   }

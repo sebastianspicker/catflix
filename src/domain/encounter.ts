@@ -58,7 +58,7 @@ export interface SceneScore {
   audioEventKinds: readonly string[];
   behaviors: readonly SceneBehaviorScore[];
   occlusionZones: readonly { id: string; minX: number; maxX: number; minY: number; maxY: number }[];
-  audioEventMappings: Readonly<Record<string, string>>;
+  audioEventMappings: Readonly<Record<string, readonly AnimationState[]>>;
   lowMotionOverride: { actorCount: number; travelScale: number };
 }
 interface SceneBehaviorScore {
@@ -92,6 +92,8 @@ export interface SceneActorSnapshot extends Point {
   alpha: number;
   scaleX: number;
   scaleY: number;
+  /** Wing openness for renderers: moth fold 0..0.8, bird flap -1..1; 0 when still. */
+  wing: number;
   previous: ActorTransform;
 }
 export interface SoundEvent extends Point { kind: string; atMs: number; }

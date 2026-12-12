@@ -23,6 +23,8 @@ export class ContactController {
     const response = contactResponseFor(score.id, actor.animationState, scenePhaseAt(score, elapsedMs).phase, score.interactionPolicy.allowedResponses);
     this.state.refractoryUntilMs = timestampMs + score.interactionPolicy.refractoryMs;
     actor.responseUntilMs = timestampMs + 650;
+    // A contact calms the whole scene, not just the touched subject: no darts for 4 s after the response.
+    for (const other of actors) other.calmUntilMs = timestampMs + 650 + 4_000;
     this.applyResponse(actor, response, point, timestampMs);
     const events: SceneEvent[] = [{ type: "contact-accepted", actorId: actor.id, atMs: timestampMs }, { type: "contact-response", actorId: actor.id, response, atMs: timestampMs }];
     this.recordRest(score, actors, timestampMs, nextRandom, events);
@@ -40,7 +42,7 @@ export class ContactController {
       actor.vy = direction.y;
       return;
     }
-    if (response === "head-turn") { actor.facing = actor.facing === 1 ? -1 : 1; actor.pauseUntilMs = timestampMs + 650; }
+    if (response === "head-turn") { actor.turnStartMs = Math.max(timestampMs, 1); actor.pauseUntilMs = timestampMs + 650; }
     else if (response === "hop") actor.pauseUntilMs = timestampMs + 420;
     else if (response === "reverse") { actor.vx *= -1; actor.vy *= -1; }
     else if (response === "pause" || response === "land") actor.pauseUntilMs = timestampMs + 1_050;

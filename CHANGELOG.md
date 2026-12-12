@@ -25,6 +25,23 @@ versioning once a release is tagged.
 
 ### Changed
 
+- Scene content revision `2026.12.12.1`: the five encounters were reworked
+  to suit how cats see and hear.
+  - The koi and red rope are brighter against their backgrounds in dim light.
+  - The bird and moth beat their wings.
+  - Subjects hide behind real scenery instead of fading out.
+  - Moth landings and bird perches sit in the open.
+  - Touching a subject makes it crouch instead of growing.
+  - Behaviour no longer repeats in an exact loop, and moving subjects make
+    occasional brief darts within each scene's speed limit.
+  - The "enhanced" contrast variant brightens the subject instead of
+    darkening the scene.
+  - Observations recorded from now on name the new revision.
+- Scene sound is timed to what the subject does, can be heard while the
+  subject is hidden, and reaches up to 16 kHz (was 12 kHz).
+  - Bird calls and rope sounds are broadband, which makes them easier to
+    locate.
+  - Koi, beetle and string scenes add a quiet optional ambience bed.
 - TypeScript also enforces checked index access, exact optional properties,
   and explicit overrides
 - CI pins every action to a commit SHA and no longer cancels in-flight `main`

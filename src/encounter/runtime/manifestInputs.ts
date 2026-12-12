@@ -14,4 +14,4 @@ export const encounterAudioMetadata = (manifest: ContentManifest): EncounterAudi
   manifest.audio ? { enabled: manifest.audio.sourceCoherent } : undefined;
 
 export const audioPlaybackMetadata = (manifest: ContentManifest): AudioPlaybackMetadata | undefined =>
-  manifest.audio ? { provenance: manifest.audio.provenance } : undefined;
+  manifest.audio ? { provenance: manifest.audio.provenance, ambience: manifest.audio.ambience } : undefined;

@@ -1,6 +1,8 @@
-import type { SceneId, SceneScore } from "../../domain";
+import type { SceneScore } from "../../domain";
+import type { ActorMotionContext } from "./motionTypes";
 import type { MutableActor } from "./actorFactory";
-import { clamp, normalize, smoothstep } from "./simulationMath";
+import { clamp, lerp, normalize, seeded01, smoothstep } from "./simulationMath";
+import { behaviorAt, isLowMotion } from "./simulationTiming";
 
 /** Maximum heading change any single fixed step may apply through {@link rotateVelocity}, so
  *  wobble noise can never spike into a hard direction cut regardless of its authored amplitude. */
@@ -29,6 +31,15 @@ export const steer = (actor: MutableActor, desiredX: number, desiredY: number, d
   const maximumTurn = Math.min(responsiveness * deltaSeconds, score.maxAcceleration * .62 * deltaSeconds / Math.max(actor.currentSpeed, .012));
   const nextAngle = currentAngle + clamp(angularDifference, -maximumTurn, maximumTurn); actor.vx = Math.cos(nextAngle); actor.vy = Math.sin(nextAngle);
 };
+const dartStates: ReadonlySet<string> = new Set(["flying", "fluttering", "crawling", "dragging"]);
+/** Once per moving behaviour instance (seeded, ~50%), lifts the target speed toward maxSpeed for 300-600 ms. Never in low motion or within 4 s of a contact; accelerateAndMove still caps it. */
+export const withDart = (actor: MutableActor, time: number, behavior: SceneScore["behaviors"][number], target: number, context: ActorMotionContext): number => {
+  if (!dartStates.has(behavior.state) || isLowMotion(context.preferences) || context.elapsedMs < actor.calmUntilMs) return target;
+  const { cycle, index, progress, durationMs } = behaviorAt(context.score, time, context.variants.motion === "continuous", actor.phase), seed = (cycle * context.score.behaviors.length + index) * 7.31 + actor.turnBias * 5.7 + actor.phase * .013;
+  if (seeded01(seed) >= .5) return target;
+  const length = 300 + seeded01(seed + 1) * 300, start = seeded01(seed + 2) * Math.max(0, durationMs - length);
+  return lerp(target, context.score.maxSpeed, Math.sin(clamp((progress * durationMs - start) / length, 0, 1) * Math.PI));
+};
 export const accelerateAndMove = (actor: MutableActor, targetSpeed: number, deltaSeconds: number, score: SceneScore): number => {
   actor.currentSpeed += clamp(clamp(targetSpeed, 0, score.maxSpeed) - actor.currentSpeed, -score.maxAcceleration * .62 * deltaSeconds, score.maxAcceleration * .62 * deltaSeconds);
   actor.x += actor.vx * actor.currentSpeed * deltaSeconds; actor.y += actor.vy * actor.currentSpeed * deltaSeconds; return actor.currentSpeed;
@@ -39,14 +50,11 @@ export const keepInsideFrame = (actor: MutableActor, deltaSeconds: number, score
   if (actor.y < marginY) avoidY += (marginY - actor.y) * 24; if (actor.y > 1 - marginY) avoidY -= (actor.y - (1 - marginY)) * 24;
   steer(actor, avoidX, avoidY, deltaSeconds, 5.5, score);
 };
-export const occlusionStrength = (sceneId: SceneId, actor: MutableActor, score: SceneScore): number => {
-  const zoneStrength = score.occlusionZones.reduce((strongest, zone) => {
-    const feather = sceneId === "koi-pool" ? .07 : .035;
+export const occlusionStrength = (actor: MutableActor, score: SceneScore): number =>
+  score.occlusionZones.reduce((strongest, zone) => {
+    const feather = score.id === "koi-pool" ? .07 : .035;
     return Math.max(strongest, smoothstep(zone.minX - feather, zone.minX + feather, actor.x) * (1 - smoothstep(zone.maxX - feather, zone.maxX + feather, actor.x)) * smoothstep(zone.minY - feather, zone.minY + feather, actor.y) * (1 - smoothstep(zone.maxY - feather, zone.maxY + feather, actor.y)));
   }, 0);
-  const fullCover = actor.animationState === "reappearing" || actor.animationState === "sheltering";
-  return zoneStrength * (fullCover ? 1 : sceneId === "koi-pool" ? .72 : sceneId === "balcony-birds" || sceneId === "paper-moth" ? .44 : .58);
-};
 export const approachSurface = (actor: MutableActor, targetX: number, targetY: number, deltaSeconds: number, maximumSpeed: number, motionScale: number, score: SceneScore): boolean => {
   const offsetX = targetX - actor.x, offsetY = targetY - actor.y, distance = Math.hypot(offsetX, offsetY), direction = normalize(offsetX, offsetY), desiredSpeed = Math.min(maximumSpeed * motionScale, distance * 1.5), velocityChange = score.maxAcceleration * .42 * deltaSeconds;
   actor.surfaceVx += clamp(direction.x * desiredSpeed - actor.surfaceVx, -velocityChange, velocityChange); actor.surfaceVy += clamp(direction.y * desiredSpeed - actor.surfaceVy, -velocityChange, velocityChange); actor.x += actor.surfaceVx * deltaSeconds; actor.y += actor.surfaceVy * deltaSeconds;
