@@ -6,12 +6,11 @@ import {
   decodeExport,
   exportLocalData,
   exportRecoveryLocalData,
-  importCounts,
   saveProvenance,
   sourceSchemaVersionFor,
   toStoreReplacements,
 } from "./localExportCodec";
-import { assertImportCapacity, assertMutationCapacity } from "./localDataCapacity";
+import { assertImportCapacity, assertMutationCapacity, localDataCounts } from "./localDataCapacity";
 import {
   asRecord,
   cloneValue,
@@ -71,7 +70,7 @@ export function createLocalRepository(): LocalRepository {
     prepareImport(data) {
       const sourceSchemaVersion = sourceSchemaVersionFor(data);
       const decoded = decodeExport(data);
-      const preview: ImportPreview = { sourceSchemaVersion, targetSchemaVersion: 2, exportedAt: decoded.exportedAt, counts: importCounts(decoded) };
+      const preview: ImportPreview = { sourceSchemaVersion, targetSchemaVersion: 2, exportedAt: decoded.exportedAt, counts: localDataCounts(decoded) };
       preparedImports.set(preview, decoded);
       return preview;
     },

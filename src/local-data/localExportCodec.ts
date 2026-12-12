@@ -1,6 +1,6 @@
 import type { AssetProvenance } from "../catalogue/model/contentManifest";
 import type { LocalDataBackend, LocalDataSnapshot, StoreReplacement } from "./indexedDb";
-import { assertExportCapacity, assertImportCapacity, localDataCounts } from "./localDataCapacity";
+import { assertExportCapacity, assertImportCapacity } from "./localDataCapacity";
 import {
   asRecord,
   cloneValue,
@@ -20,7 +20,6 @@ import { sameVariant } from "./recordHistory";
 import type {
   CatflixDataExport,
   ComparisonRecord,
-  ImportPreview,
   ProgressRecord,
   QueueItem,
   RefereeNote,
@@ -57,10 +56,6 @@ export function sourceSchemaVersionFor(value: unknown): 1 | 2 {
   const schemaVersion = fields ? exportSchemaVersion(fields) : undefined;
   if (!schemaVersion) throw unsupportedExport();
   return schemaVersion;
-}
-
-export function importCounts(data: CatflixDataExport): ImportPreview["counts"] {
-  return localDataCounts(data);
 }
 
 export function toStoreReplacements(data: CatflixDataExport): readonly StoreReplacement[] {
