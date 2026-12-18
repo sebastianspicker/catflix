@@ -80,9 +80,9 @@ export function quadraticPoints(start: Point, control: Point, end: Point): Point
   });
 }
 
-export interface Rect { x: number; y: number; width: number; height: number }
+interface Rect { x: number; y: number; width: number; height: number }
 
-export interface MothWingHalf {
+interface MothWingHalf {
   side: -1 | 1;
   /** Source rect inside the pose sheet. */
   src: Rect;

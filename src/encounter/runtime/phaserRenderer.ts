@@ -95,7 +95,7 @@ function registerPoseFrames(scene: Phaser.Scene): { width: number; height: numbe
 }
 
 function renderFrame(renderer: PhaserRendererState, state: SceneSnapshot): void {
-  const { activeScene, background, options } = renderer;
+  const { activeScene, background } = renderer;
   if (!activeScene || !background) return;
   const width = activeScene.scale.width;
   const height = activeScene.scale.height;

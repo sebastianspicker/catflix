@@ -14,7 +14,7 @@ export interface AudioPlaybackMetadata {
   ambience?: "water" | "leaves" | "fabric" | undefined;
 }
 
-/** Quiet, household-level master output; the same ceiling the old element volume used. */
+/** Quiet, household-level master output. */
 const MASTER_GAIN = 0.08;
 /** Nothing ultrasonic reaches the speaker, even if a layer misbehaves. */
 const MASTER_LOWPASS_HZ = 16_000;

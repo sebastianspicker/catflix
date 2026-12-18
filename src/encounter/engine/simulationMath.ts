@@ -9,4 +9,4 @@ export const smoothstep = (edge0: number, edge1: number, value: number) => {
   const progress = clamp((value - edge0) / Math.max(edge1 - edge0, Number.EPSILON), 0, 1);
   return progress * progress * (3 - 2 * progress);
 };
-export const pulse = (value: number, start: number, end: number, feather = 350) => smoothstep(start, start + feather, value) * (1 - smoothstep(end - feather, end, value));
+export const pulse = (value: number, start: number, end: number, feather: number) => smoothstep(start, start + feather, value) * (1 - smoothstep(end - feather, end, value));

@@ -4,7 +4,7 @@ import type { AnimationState, SceneEvent, SceneScore, SoundEvent } from "../../d
 /** The engine sees only audio eligibility, never catalogue manifests or browser media. */
 export interface EncounterAudioMetadata { enabled: boolean; }
 
-export interface AudioScheduler { states: AnimationState[]; lastEventMs: number; }
+interface AudioScheduler { states: AnimationState[]; lastEventMs: number; }
 export const createAudioScheduler = (): AudioScheduler => ({ states: [], lastEventMs: -Infinity });
 
 const mappedKind = (score: SceneScore, state: AnimationState): string | undefined => score.audioEventKinds.find((kind) => score.audioEventMappings[kind]?.includes(state));

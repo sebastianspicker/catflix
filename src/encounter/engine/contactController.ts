@@ -1,6 +1,6 @@
 import type { MutableActor } from "./actorFactory";
 import type { Point, SceneEvent, SceneScore, SimulationPreferences, TouchResponse } from "../../domain";
-import { scenePhaseAt } from "./actorMotion";
+import { scenePhaseAt } from "./simulationTiming";
 import { normalize } from "./simulationMath";
 import { contactResponseFor } from "./simulationResponses";
 

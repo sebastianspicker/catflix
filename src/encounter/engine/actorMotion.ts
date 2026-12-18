@@ -7,8 +7,6 @@ import { advanceMoth } from "./motionMoth";
 import { advanceAuthoredActor, applyCrouch, applyOcclusion, syncRendererFields } from "./motionRuntime";
 import type { ActorMotionContext, MotionStrategy } from "./motionTypes";
 
-export { scenePhaseAt } from "./simulationTiming";
-
 const sceneStrategies: Readonly<Record<SceneId, MotionStrategy>> = {
   "balcony-birds": advanceBird,
   "koi-pool": advanceKoi,

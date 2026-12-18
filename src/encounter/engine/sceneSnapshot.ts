@@ -1,5 +1,5 @@
 import type { MutableActor } from "./actorFactory";
-import { scenePhaseAt } from "./actorMotion";
+import { scenePhaseAt } from "./simulationTiming";
 import type { SceneActorSnapshot, SceneEvent, SceneScore, SceneSnapshot, SoundEvent } from "../../domain";
 import { signatureEffect } from "./simulationResponses";
 

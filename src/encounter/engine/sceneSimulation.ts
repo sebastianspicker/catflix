@@ -1,11 +1,11 @@
 import type { SceneEvent, SceneScore, SceneSimulation, SceneSnapshot, SimulationPreferences, SoundEvent, VariantSelection } from "../../domain";
 import { createActors } from "./actorFactory";
-import { advanceActorForFixedStep, scenePhaseAt } from "./actorMotion";
+import { advanceActorForFixedStep } from "./actorMotion";
 import { ContactController } from "./contactController";
 import { admitLiveSoundEvent, createAudioScheduler, updateSceneAudio } from "./sceneAudio";
 import { FixedSceneClock, SeededRandom } from "./sceneClock";
 import { sceneSnapshot } from "./sceneSnapshot";
-import { isLowMotion } from "./simulationTiming";
+import { isLowMotion, scenePhaseAt } from "./simulationTiming";
 import type { EncounterAudioMetadata } from "./sceneAudio";
 
 /** Pure fixed-step encounter engine. The compiled score is its sole scene input. */

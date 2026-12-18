@@ -6,7 +6,7 @@ import { behaviorAt, isLowMotion, poseProgressFor, sceneBeatAt } from "./simulat
 import { sceneAnimationState } from "./simulationAnimation";
 
 /** The authored behaviour at this instant; invitation and rest beats override it with the beat's resting state so strategies settle instead of freezing. */
-export const authoredBehaviorFor = (actor: MutableActor, context: ActorMotionContext): ReturnType<typeof behaviorAt> => {
+const authoredBehaviorFor = (actor: MutableActor, context: ActorMotionContext): ReturnType<typeof behaviorAt> => {
   const authored = behaviorAt(context.score, context.elapsedMs + actor.phase, context.variants.motion === "continuous", actor.phase), { beat, progress } = sceneBeatAt(context.score, context.elapsedMs);
   const resting = beat.phase === "invitation" || beat.phase === "rest" ? context.score.behaviors.find((behavior) => behavior.state === beat.behaviorState) : undefined;
   return resting ? { ...authored, behavior: resting, progress } : authored;
