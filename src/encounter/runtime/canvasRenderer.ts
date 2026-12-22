@@ -1,8 +1,9 @@
 import type { SceneActorSnapshot, SceneMotionMode, SceneScore, SceneSnapshot, VariantSelection } from "../../domain";
 import { publicUrl } from "../../paths";
-import { birdWingColors, birdWingPolygon, buildForegroundCanvas, coverRect, drawOccluder, interpolateActor, mothWingHalves, orderedActors, poseAnchor, poseCrop, ropeCurve, spriteUsesHorizontalFlip } from "./renderGeometry";
+import { maximumPixelRatio } from "./runtimeHelpers";
+import { ENHANCED_LIFT, PLATE_ALPHA, STAGE_COLOR, birdWingColors, birdWingPolygon, buildForegroundCanvas, interpolateActor, mothWingHalves, orderedActors, poseAnchor, poseCrop, ropeCurve, ropeThickness, sceneRect, spriteMirror } from "./renderGeometry";
 
-export interface EncounterVisualAssets { backgroundUrl: string; poseSheetUrl: string; ropeTextureUrl?: string; }
+export interface EncounterVisualAssets { backgroundUrl: string; poseSheetUrl?: string; ropeTextureUrl?: string; }
 
 interface CanvasSimulationRendererOptions {
   canvas: HTMLCanvasElement;
@@ -17,61 +18,83 @@ interface CanvasRendererState {
   poses: HTMLImageElement;
   ropeTexture: HTMLImageElement;
   context: CanvasRenderingContext2D | null;
+  liftedPoses: HTMLCanvasElement | undefined;
   ropePattern: CanvasPattern | null;
   backdropCanvas: HTMLCanvasElement | undefined;
   backdropCanvasKey: string | undefined;
   foregroundCanvas: HTMLCanvasElement | undefined;
   size: { width: number; height: number };
   resizeObserver: ResizeObserver | undefined;
+  lastFrame: { state: SceneSnapshot; sceneMotionMode: SceneMotionMode } | undefined;
 }
 
-const maximumPixelRatio = 2;
-const plateAlpha = .78; // identical for both variants: "enhanced" lifts the subject, not the scene
-const stageColor = "#111411";
-const hexColorCache = new Map<number, string>();
-const hexColor = (color: number): string => {
-  const cached = hexColorCache.get(color);
-  if (cached) return cached;
-  const hex = `#${color.toString(16).padStart(6, "0")}`;
-  hexColorCache.set(color, hex);
-  return hex;
-};
+const retryDelayMs = 2_000;
 
 interface CanvasSimulationRenderer { render(state: SceneSnapshot, sceneMotionMode: SceneMotionMode): void; destroy(): void; }
 
 export function createCanvasSimulationRenderer(options: CanvasSimulationRendererOptions): CanvasSimulationRenderer {
   const renderer = createRendererState(options);
   return {
-    render: (state, sceneMotionMode) => { renderFrame(renderer, state, sceneMotionMode); },
+    render: (state, sceneMotionMode) => {
+      // Before its first frame the canvas has only just joined the page and has no size yet.
+      if (!renderer.lastFrame) renderer.size = measureCanvasSize(options.canvas);
+      renderFrame(renderer, state, sceneMotionMode);
+    },
     destroy: () => { renderer.resizeObserver?.disconnect(); },
   };
 }
 
 function createRendererState(options: CanvasSimulationRendererOptions): CanvasRendererState {
-  const backdrop = new Image();
-  backdrop.src = publicUrl(options.visuals.backgroundUrl);
-  const poses = new Image();
-  poses.src = publicUrl(options.visuals.poseSheetUrl);
-  const ropeTexture = new Image();
-  if (options.visuals.ropeTextureUrl) ropeTexture.src = publicUrl(options.visuals.ropeTextureUrl);
+  const { backgroundUrl, poseSheetUrl, ropeTextureUrl } = options.visuals;
+  const backdrop = loadPicture(backgroundUrl), poses = loadPicture(poseSheetUrl), ropeTexture = loadPicture(ropeTextureUrl);
   const state: CanvasRendererState = {
     options,
     backdrop,
     poses,
     ropeTexture,
     context: options.canvas.getContext("2d"),
+    liftedPoses: undefined,
     ropePattern: null,
     backdropCanvas: undefined,
     backdropCanvasKey: undefined,
     foregroundCanvas: undefined,
     size: measureCanvasSize(options.canvas),
     resizeObserver: undefined,
+    lastFrame: undefined,
   };
-  if (typeof ResizeObserver === "function") {
-    state.resizeObserver = new ResizeObserver(() => { state.size = measureCanvasSize(options.canvas); });
-    state.resizeObserver.observe(options.canvas);
-  }
+  // Assigning a size clears a canvas, so a paused scene is drawn again at once.
+  const drawAgain = (): void => { if (state.lastFrame) renderFrame(state, state.lastFrame.state, state.lastFrame.sceneMotionMode); };
+  state.resizeObserver = new ResizeObserver(() => { state.size = measureCanvasSize(options.canvas); drawAgain(); });
+  state.resizeObserver.observe(options.canvas);
+  // A paused scene also gets the pictures that arrive after its last frame.
+  for (const picture of [backdrop, poses, ropeTexture]) picture.onload = drawAgain;
   return state;
+}
+
+/** Loads a scene picture and tries once more if the first download fails. */
+function loadPicture(url: string | undefined): HTMLImageElement {
+  const image = new Image();
+  if (!url) return image;
+  const source = publicUrl(url);
+  image.onerror = () => { image.onerror = null; setTimeout(() => { image.src = source; }, retryDelayMs); };
+  image.src = source;
+  return image;
+}
+
+/** A copy of a picture sheet with the "enhanced" lift, prepared once instead of filtering every frame. */
+function liftedCopy(source: HTMLImageElement): HTMLCanvasElement {
+  const copy = document.createElement("canvas");
+  copy.width = source.naturalWidth;
+  copy.height = source.naturalHeight;
+  const context = copy.getContext("2d");
+  if (!context) return copy;
+  context.drawImage(source, 0, 0);
+  context.globalCompositeOperation = "screen";
+  context.fillStyle = `#${ENHANCED_LIFT.toString(16)}`;
+  context.fillRect(0, 0, copy.width, copy.height);
+  context.globalCompositeOperation = "destination-in";
+  context.drawImage(source, 0, 0);
+  return copy;
 }
 
 function measureCanvasSize(canvas: HTMLCanvasElement): { width: number; height: number } {
@@ -82,30 +105,21 @@ function measureCanvasSize(canvas: HTMLCanvasElement): { width: number; height: 
 function renderFrame(renderer: CanvasRendererState, state: SceneSnapshot, sceneMotionMode: SceneMotionMode): void {
   const { canvas } = renderer.options;
   const { context } = renderer;
+  renderer.lastFrame = { state, sceneMotionMode };
   if (!canvas.isConnected || !context) return;
-  const { width, height } = applyCanvasSize(renderer);
-  beginFrame(context, width, height);
+  const stage = applyCanvasSize(renderer), { x, y, width, height } = sceneRect(stage.width, stage.height);
+  beginFrame(context, stage.width, stage.height);
+  context.save();
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  context.translate(x, y);
   drawBackdrop(renderer, context, width, height);
-  // Subject lift for "enhanced"; older browsers ignore context.filter harmlessly.
-  if (renderer.options.variant.figureGround === "enhanced") context.filter = "brightness(1.25)";
   for (const actor of orderedActors(state)) drawActor(renderer, context, interpolateActor(actor, state.interpolationAlpha), width, height);
   drawRope(renderer, context, state, width, height, sceneMotionMode);
-  context.filter = "none";
   if (renderer.foregroundCanvas) context.drawImage(renderer.foregroundCanvas, 0, 0);
   drawSignature(context, state, width, height);
-  drawOccluder(renderer.options.score.id, {
-    fillStyle: (color, alpha) => {
-      context.fillStyle = hexColor(color);
-      context.globalAlpha = alpha;
-    },
-    rect: (x, y, rectWidth, rectHeight) => { context.fillRect(x, y, rectWidth, rectHeight); },
-    ellipse: (x, y, radiusX, radiusY) => {
-      context.beginPath();
-      context.ellipse(x, y, radiusX / 2, radiusY / 2, 0, 0, Math.PI * 2);
-      context.fill();
-    },
-  }, width, height);
-  context.globalAlpha = 1;
+  context.restore();
 }
 
 function applyCanvasSize(renderer: CanvasRendererState): { width: number; height: number } {
@@ -120,7 +134,7 @@ function applyCanvasSize(renderer: CanvasRendererState): { width: number; height
 
 function beginFrame(context: CanvasRenderingContext2D, width: number, height: number): void {
   context.setTransform(1, 0, 0, 1, 0, 0);
-  context.fillStyle = stageColor;
+  context.fillStyle = STAGE_COLOR;
   context.fillRect(0, 0, width, height);
 }
 
@@ -139,18 +153,19 @@ function rebuildBackdropCanvas(renderer: CanvasRendererState, width: number, hei
   offscreen.height = height;
   const offscreenContext = offscreen.getContext("2d");
   if (!offscreenContext) return;
-  const cover = coverRect(backdrop.naturalWidth, backdrop.naturalHeight, width, height);
-  offscreenContext.globalAlpha = plateAlpha;
-  offscreenContext.drawImage(backdrop, cover.x, cover.y, cover.width, cover.height);
+  offscreenContext.globalAlpha = PLATE_ALPHA;
+  offscreenContext.drawImage(backdrop, 0, 0, width, height);
   offscreenContext.globalAlpha = 1;
   renderer.backdropCanvas = offscreen;
-  renderer.foregroundCanvas = options.score.occlusionZones.length ? buildForegroundCanvas(backdrop, options.score.occlusionZones, width, height, plateAlpha, stageColor) : undefined;
+  renderer.foregroundCanvas = options.score.occlusionZones.length ? buildForegroundCanvas(backdrop, options.score.occlusionZones, width, height, PLATE_ALPHA) : undefined;
   renderer.backdropCanvasKey = key;
 }
 
 function drawActor(renderer: CanvasRendererState, context: CanvasRenderingContext2D, actor: SceneActorSnapshot, width: number, height: number): void {
   const { options, poses } = renderer;
   if (!actor.visible || !poses.complete || !poses.naturalWidth || options.score.id === "red-string") return;
+  if (options.variant.figureGround === "enhanced") renderer.liftedPoses ??= liftedCopy(poses);
+  const sheet = renderer.liftedPoses ?? poses;
   const crop = poseCrop(poses.naturalWidth, poses.naturalHeight, actor.poseFrame);
   const displayWidth = options.score.displayWidth * width * actor.scale;
   const displayHeight = displayWidth * crop.height / crop.width;
@@ -159,13 +174,13 @@ function drawActor(renderer: CanvasRendererState, context: CanvasRenderingContex
   context.globalAlpha = actor.alpha;
   context.translate(actor.x * width, actor.y * height);
   context.rotate(actor.angle);
-  context.scale(actor.scaleX * (spriteUsesHorizontalFlip(options.score.id) && actor.facing < 0 ? -1 : 1), actor.scaleY);
+  context.scale(actor.scaleX * spriteMirror(options.score.id, actor.facing), actor.scaleY);
   if (options.score.id === "paper-moth" && actor.wing !== 0) {
     for (const half of mothWingHalves(crop, actor.wing, anchor.x)) {
       const halfWidth = half.widthFraction * displayWidth * half.scale;
-      context.drawImage(poses, half.src.x, half.src.y, half.src.width, half.src.height, half.edge * displayWidth - (half.side < 0 ? halfWidth : 0), -displayHeight * anchor.y, halfWidth, displayHeight);
+      context.drawImage(sheet, half.src.x, half.src.y, half.src.width, half.src.height, half.edge * displayWidth - (half.side < 0 ? halfWidth : 0), -displayHeight * anchor.y, halfWidth, displayHeight);
     }
-  } else context.drawImage(poses, crop.x, crop.y, crop.width, crop.height, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
+  } else context.drawImage(sheet, crop.x, crop.y, crop.width, crop.height, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
   context.restore();
   if (options.score.id === "balcony-birds" && actor.wing !== 0) drawBirdWing(context, actor, displayWidth, width, height, options.variant.figureGround === "enhanced");
 }
@@ -174,7 +189,6 @@ function drawBirdWing(context: CanvasRenderingContext2D, actor: SceneActorSnapsh
   const colors = birdWingColors(enhanced);
   const polygon = birdWingPolygon(actor, displayWidth, width, height);
   context.save();
-  context.filter = "none"; // the enhanced palette already lifts the wing, matching Phaser
   context.globalAlpha = actor.alpha;
   for (const [points, color] of [[polygon.fill, colors.fill], [polygon.edge, colors.edge]] as const) {
     context.fillStyle = color;
@@ -190,12 +204,12 @@ function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext
   const actor = renderer.options.score.id === "red-string" ? state.actors.at(0) : undefined;
   if (!actor?.visible) return;
   const curve = ropeCurve(interpolateActor(actor, state.interpolationAlpha), width, height, sceneMotionMode);
-  if (!renderer.ropePattern && renderer.ropeTexture.complete && renderer.ropeTexture.naturalWidth) renderer.ropePattern = context.createPattern(renderer.ropeTexture, "repeat");
+  if (!renderer.ropePattern && renderer.ropeTexture.complete && renderer.ropeTexture.naturalWidth) renderer.ropePattern = context.createPattern(renderer.options.variant.figureGround === "enhanced" ? liftedCopy(renderer.ropeTexture) : renderer.ropeTexture, "repeat");
   context.save();
   context.globalAlpha = actor.alpha;
   context.lineCap = "round";
   context.strokeStyle = renderer.ropePattern ?? "#d0504f";
-  context.lineWidth = Math.max(5, width * 0.01);
+  context.lineWidth = ropeThickness(width);
   context.beginPath();
   context.moveTo(curve.start.x, curve.start.y);
   context.quadraticCurveTo(curve.control.x, curve.control.y, curve.end.x, curve.end.y);

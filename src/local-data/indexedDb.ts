@@ -6,6 +6,8 @@ export type StoreName = typeof storeNames[number];
 export interface StoreReplacement { store: StoreName; values: readonly unknown[]; }
 export interface LocalDataTransaction {
   values<T>(store: StoreName): T[];
+  /** The keys records are stored under, also for values that have no id of their own. */
+  keys(store: StoreName): string[];
   put(store: StoreName, value: unknown): void;
   delete(store: StoreName, key: string): void;
 }
@@ -40,14 +42,17 @@ function invokeCaller<T>(callback: () => T): T {
   catch (reason) { throw new CallerRejection(reason); }
 }
 
-export function openLocalDatabase(): Promise<DatabaseConnection> {
+export function openLocalDatabase(answerWithinMs = 10_000): Promise<DatabaseConnection> {
   if (typeof indexedDB === "undefined") return Promise.resolve({ fallbackMessage: "IndexedDB is unavailable; Catflix is using temporary memory only." });
   return new Promise((resolve) => {
     const request = indexedDB.open("catflix-local", 2);
     let settled = false;
+    // An open request can stay unanswered for good: only the first tab waiting on an old one hears it is blocked.
+    const timeout = setTimeout(() => { finish({ fallbackMessage: "IndexedDB did not answer; Catflix is using temporary memory only." }); }, answerWithinMs);
     const finish = (connection: DatabaseConnection) => {
       if (settled) { connection.database?.close(); return; }
       settled = true;
+      clearTimeout(timeout);
       resolve(connection);
     };
     request.onupgradeneeded = () => { createMissingStores(request.result); };
@@ -140,7 +145,7 @@ async function replaceAllValues(open: () => Promise<IDBDatabase | undefined>, me
     return;
   }
   const transaction = database.transaction(storeNames, "readwrite");
-  await transactionWithCurrentValues(transaction, keyFor, (current) => {
+  await transactionWithCurrentValues(transaction, (current) => {
     invokeCaller(() => admit?.(current, staged, "replacement"));
     replacements.forEach(({ store, values }) => { replaceObjectStore(transaction.objectStore(store), values, keyFor, store); });
   });
@@ -162,7 +167,7 @@ async function transactValues<T>(open: () => Promise<IDBDatabase | undefined>, m
 function transactIndexedDb<T>(database: IDBDatabase, loadedStores: readonly StoreName[], selectedStores: readonly StoreName[], keyFor: KeyFunction, mutation: (transaction: LocalDataTransaction) => T, admit?: LocalDataAdmission): Promise<T> {
   const transaction = database.transaction(loadedStores, "readwrite");
   let result: T;
-  return transactionWithCurrentValues(transaction, keyFor, (current) => {
+  return transactionWithCurrentValues(transaction, (current) => {
     const staged = cloneStoreMaps(current);
     const log: MutationLog = new Map(selectedStores.map((store) => [store, new Map<string, LoggedMutation>()]));
     result = invokeCaller(() => mutation(stagedTransaction(staged, keyFor, new Set(selectedStores), log)));
@@ -171,20 +176,31 @@ function transactIndexedDb<T>(database: IDBDatabase, loadedStores: readonly Stor
   }).then(() => result);
 }
 
-function transactionWithCurrentValues(transaction: IDBTransaction, keyFor: KeyFunction, write: (current: StoreMaps) => void): Promise<void> {
+function transactionWithCurrentValues(transaction: IDBTransaction, write: (current: StoreMaps) => void): Promise<void> {
   const names = Array.from(transaction.objectStoreNames) as StoreName[];
   return new Promise((resolve, reject) => {
     let failure: Error | undefined;
     transaction.oncomplete = () => { if (failure) reject(failure); else resolve(); };
     transaction.onerror = () => { reject(failure ?? transaction.error ?? new Error("IndexedDB transaction failed.")); };
     transaction.onabort = () => { reject(failure ?? transaction.error ?? new Error("IndexedDB transaction aborted.")); };
-    Promise.all(names.map((store) => requestValue<unknown[]>(transaction.objectStore(store).getAll())))
-      .then((values) => {
-        try { write(new Map(names.map((store, index) => [store, replacementMap(values[index] ?? [], keyFor, store, false)]))); }
-        catch (reason) { failure = toError(reason, "Local-data transaction callback failed."); transaction.abort(); }
+    Promise.all(names.map((store) => storedEntries(transaction.objectStore(store))))
+      .then((entries) => {
+        try { write(new Map(names.map((store, index) => [store, new Map(entries[index])]))); }
+        catch (reason) { failure = toError(reason, "Local-data transaction callback failed."); abort(transaction); }
       })
-      .catch((reason: unknown) => { failure = toError(reason, "IndexedDB transaction read failed."); transaction.abort(); });
+      .catch((reason: unknown) => { failure = toError(reason, "IndexedDB transaction read failed."); abort(transaction); });
   });
+}
+
+// abort() throws on a transaction that already ended, for example after a failed read.
+function abort(transaction: IDBTransaction): void {
+  try { transaction.abort(); } catch { /* Its own error and abort events report the failure. */ }
+}
+
+// Both requests return records in key order, so the two lists line up.
+async function storedEntries(store: IDBObjectStore): Promise<[string, unknown][]> {
+  const [keys, values] = await Promise.all([requestValue(store.getAllKeys()), requestValue<unknown[]>(store.getAll())]);
+  return keys.map((key, index) => [key as string, values[index]]);
 }
 
 function stagedTransaction(staged: StoreMaps, keyFor: KeyFunction, selectedStores: ReadonlySet<StoreName>, log?: MutationLog): LocalDataTransaction {
@@ -195,6 +211,7 @@ function stagedTransaction(staged: StoreMaps, keyFor: KeyFunction, selectedStore
   };
   return {
     values: <T>(store: StoreName) => [...selected(store).values()].map((value) => cloneValue(value as T)),
+    keys: (store) => [...selected(store).keys()],
     put: (store, value) => {
       const key = keyFor(store, value);
       const stored = cloneValue(value);
@@ -256,7 +273,7 @@ function createMissingStores(database: IDBDatabase): void { storeNames.filter((n
 function replacementMap(values: readonly unknown[], keyFor: KeyFunction, store: StoreName, clone = true): Map<string, unknown> { const replacement = new Map<string, unknown>(); values.forEach((value) => { const stored = clone ? cloneValue(value) : value; replacement.set(keyFor(store, stored), stored); }); return replacement; }
 function replaceObjectStore(store: IDBObjectStore, values: readonly unknown[], keyFor: KeyFunction, name: StoreName): void { store.clear(); values.forEach((value) => store.put(cloneValue(value), keyFor(name, value))); }
 function requestValue<T>(request: IDBRequest<T>): Promise<T> { return new Promise((resolve, reject) => { request.onsuccess = () => { resolve(request.result); }; request.onerror = () => { reject(request.error ?? new Error("IndexedDB request failed.")); }; }); }
-function transactionDone(transaction: IDBTransaction, write: () => void): Promise<void> { return new Promise((resolve, reject) => { transaction.oncomplete = () => { resolve(); }; transaction.onerror = () => { reject(transaction.error ?? new Error("IndexedDB transaction failed.")); }; transaction.onabort = () => { reject(transaction.error ?? new Error("IndexedDB transaction aborted.")); }; try { write(); } catch (reason) { const error = toError(reason, "IndexedDB write callback failed."); transaction.abort(); reject(error); } }); }
+function transactionDone(transaction: IDBTransaction, write: () => void): Promise<void> { return new Promise((resolve, reject) => { transaction.oncomplete = () => { resolve(); }; transaction.onerror = () => { reject(transaction.error ?? new Error("IndexedDB transaction failed.")); }; transaction.onabort = () => { reject(transaction.error ?? new Error("IndexedDB transaction aborted.")); }; try { write(); } catch (reason) { const error = toError(reason, "IndexedDB write callback failed."); abort(transaction); reject(error); } }); }
 function sameStoredValue(left: unknown, right: unknown): boolean { return JSON.stringify(left) === JSON.stringify(right); }
 function errorMessage(error: unknown): string { return error instanceof Error && error.message ? error.message : "Please keep this tab open and try again."; }
 function toError(reason: unknown, message: string): Error { return reason instanceof Error ? reason : new Error(message, { cause: reason }); }

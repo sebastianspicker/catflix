@@ -13,6 +13,7 @@ import type { ObservationDraft, RecordDeletionTarget, SceneMotionMode } from '..
 import { useModalDialog } from '../ui/useModalDialog';
 import { resolvePreparedVariant, type SessionResult } from './catalogueModel';
 import {
+  deleteDamagedLocalRecords,
   deleteLocalRecord,
   downloadLocalData,
   downloadRecoveryData,
@@ -20,9 +21,11 @@ import {
   subscribePersistenceError,
   initialStorageStatus,
   loadCatalogueState,
+  loadRecordHistory,
   persistQueue,
   persistSceneMotionMode,
   persistSessionProgress,
+  preferredSceneMotion,
   prepareLocalImport,
   saveCompletedObservation,
   subscribeStorageStatus,
@@ -43,7 +46,7 @@ const requestedSeedFor = (manifest: ContentManifest, comparison?: { dimension: C
 export function useCatalogueApp() {
   const [persistenceError, setPersistenceError] = useState(initialPersistenceError);
   useEffect(() => subscribePersistenceError(setPersistenceError), []);
-  const [state, dispatch] = useReducer(catalogueWorkflowReducer, initialStorageStatus(), initialCatalogueWorkflowState);
+  const [state, dispatch] = useReducer(catalogueWorkflowReducer, { storageStatus: initialStorageStatus(), sceneMotionMode: preferredSceneMotion() }, initialCatalogueWorkflowState);
   const refereeDialogRef = useModalDialog<HTMLElement>(() => { dispatch({ type: 'set-panel', panel: 'refereesOpen', open: false }); }, state.refereesOpen);
   const queueDialogRef = useModalDialog<HTMLElement>(() => { dispatch({ type: 'set-panel', panel: 'queueOpen', open: false }); }, state.queueOpen);
   useEffect(() => subscribeStorageStatus((storageStatus) => { dispatch({ type: 'set-storage-status', storageStatus }); }), []);
@@ -52,7 +55,9 @@ export function useCatalogueApp() {
     void loadCatalogueState(manifests).then((hydrated) => {
       if (mounted) dispatch({ type: 'hydrate', ...hydrated });
     }).catch(() => {
-      if (mounted) setPersistenceError('Saved records could not be loaded, so watchlist and scene-motion changes in this tab will not be kept. Reload the page to try again.');
+      if (!mounted) return;
+      dispatch({ type: 'hydration-failed' });
+      setPersistenceError('Saved records could not be loaded, so watchlist and scene-motion changes in this tab will not be kept. Reload the page to try again.');
     });
     return () => { mounted = false; };
   }, []);
@@ -79,6 +84,7 @@ export function useCatalogueApp() {
     dispatch({ type: 'finish', result });
     persistSessionProgress(plan, result);
   }, [state.active]);
+  const abandonSession = () => { dispatch({ type: 'abandon' }); };
   const saveNotes = async (draft: ObservationDraft) => {
     if (!state.completed) return;
     const saved = await saveCompletedObservation(state.completed, draft);
@@ -88,9 +94,15 @@ export function useCatalogueApp() {
   const closeReceipt = (showHistory = false) => { dispatch({ type: 'close-receipt', showHistory }); };
   const prepareImport = prepareLocalImport;
   const deleteRecord = async (target: RecordDeletionTarget) => {
-    const recordHistory = await deleteLocalRecord(target);
-    dispatch({ type: 'set-record-history', recordHistory });
+    try {
+      dispatch({ type: 'set-record-history', recordHistory: await deleteLocalRecord(target) });
+    } catch (error) {
+      // Another tab may have removed the record, so show what is stored now.
+      await loadRecordHistory().then((recordHistory) => { dispatch({ type: 'set-record-history', recordHistory }); }, () => undefined);
+      throw error;
+    }
   };
-  return { ...state, closeReceipt, persistenceError, dismissPersistenceError: () => { setPersistenceError(''); }, exportRecoveryData: downloadRecoveryData, addToQueue, changeSceneMotionMode, deleteRecord, endSession, exportData, filtered, prepareImport, prepare, queueDialogRef, queuedSeconds, refereeDialogRef, removeFromQueue, resumable, saveNotes, startSession: (playbackMode: SessionPlan['playbackMode'], setup: SessionPlan['setup']) => { dispatch({ type: 'start', playbackMode, setup }); }, cancelPreparing: () => { dispatch({ type: 'cancel-preparing' }); }, clearCompleted: () => { dispatch({ type: 'clear-completed' }); }, setCuratorOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'curatorOpen', open }); }, setDataOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'dataOpen', open }); }, setEvidenceOpen: (evidenceOpen: typeof state.evidenceOpen) => { dispatch({ type: 'set-evidence', evidenceOpen }); }, setRhythm: (value: CatalogueRhythmFilter) => { dispatch({ type: 'set-filter', filter: 'rhythm', value }); }, setQueueOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'queueOpen', open }); }, setRefereesOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'refereesOpen', open }); }, setSubject: (value: CatalogueSubjectFilter) => { dispatch({ type: 'set-filter', filter: 'subject', value }); }, setTheme: (value: CatalogueThemeFilter) => { dispatch({ type: 'set-filter', filter: 'theme', value }); } };
+  const deleteDamagedRecords = async () => { dispatch({ type: 'set-record-history', recordHistory: await deleteDamagedLocalRecords() }); };
+  return { ...state, abandonSession, deleteDamagedRecords, closeReceipt, persistenceError, dismissPersistenceError: () => { setPersistenceError(''); }, exportRecoveryData: downloadRecoveryData, addToQueue, changeSceneMotionMode, deleteRecord, endSession, exportData, filtered, prepareImport, prepare, queueDialogRef, queuedSeconds, refereeDialogRef, removeFromQueue, resumable, saveNotes, startSession: (playbackMode: SessionPlan['playbackMode'], setup: SessionPlan['setup']) => { dispatch({ type: 'start', playbackMode, setup }); }, cancelPreparing: () => { dispatch({ type: 'cancel-preparing' }); }, clearCompleted: () => { dispatch({ type: 'clear-completed' }); }, setCuratorOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'curatorOpen', open }); }, setDataOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'dataOpen', open }); }, setEvidenceOpen: (evidenceOpen: typeof state.evidenceOpen) => { dispatch({ type: 'set-evidence', evidenceOpen }); }, setRhythm: (value: CatalogueRhythmFilter) => { dispatch({ type: 'set-filter', filter: 'rhythm', value }); }, setQueueOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'queueOpen', open }); }, setRefereesOpen: (open: boolean) => { dispatch({ type: 'set-panel', panel: 'refereesOpen', open }); }, setSubject: (value: CatalogueSubjectFilter) => { dispatch({ type: 'set-filter', filter: 'subject', value }); }, setTheme: (value: CatalogueThemeFilter) => { dispatch({ type: 'set-filter', filter: 'theme', value }); } };
 }
 export type CatalogueApp = ReturnType<typeof useCatalogueApp>;

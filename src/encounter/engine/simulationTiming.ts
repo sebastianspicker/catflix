@@ -19,7 +19,10 @@ export const behaviorSegments = (score: SceneScore, cycle: number, continuous: b
 export function behaviorAt(score: SceneScore, timeMs: number, continuous: boolean, seedPhase = 0): { behavior: SceneBehavior; progress: number; cycle: number; index: number; durationMs: number } {
   let cursor = Number.isFinite(timeMs) ? Math.max(0, timeMs) : 0; // a NaN cursor would never land in a segment
   for (let cycle = 0; ; cycle += 1) {
-    const segments = behaviorSegments(score, cycle, continuous, seedPhase);
+    const segments = behaviorSegments(score, cycle, continuous, seedPhase), first = segments[0];
+    if (!first) throw new Error(`Scene ${score.id} has no behaviour.`);
+    // Without a positive length this loop would never reach the requested time.
+    if (!(segments.reduce((total, segment) => total + segment.duration, 0) > 0)) return { behavior: first.behavior, progress: 0, cycle, index: 0, durationMs: 0 };
     for (const [index, segment] of segments.entries()) { if (cursor <= segment.duration) return { behavior: segment.behavior, progress: clamp(cursor / segment.duration, 0, 1), cycle, index, durationMs: segment.duration }; cursor -= segment.duration; }
   }
 }

@@ -1,4 +1,6 @@
 import type { MutableActor } from "./actorFactory";
+import { beetleShelters } from "./motionBeetle";
+import { coveredShare } from "./motionMath";
 import type { Point, SceneEvent, SceneScore, SimulationPreferences, TouchResponse } from "../../domain";
 import { scenePhaseAt } from "./simulationTiming";
 import { normalize } from "./simulationMath";
@@ -18,7 +20,7 @@ export class ContactController {
 
   touch(score: SceneScore, preferences: SimulationPreferences, actors: MutableActor[], elapsedMs: number, point: Point, timestampMs: number, nextRandom: () => number): { result: TouchResponse; events: SceneEvent[] } {
     if (this.isDisabled(score, preferences, elapsedMs, timestampMs)) return { result: { accepted: false, refractoryUntilMs: this.state.refractoryUntilMs }, events: [] };
-    const actor = score.interactionPolicy.targetMode === "subject-only" ? this.closestActor(actors, point) : undefined;
+    const actor = score.interactionPolicy.targetMode === "subject-only" ? this.closestActor(score, actors, point) : undefined;
     if (!actor || this.distance(actor, point) > score.interactionPolicy.hitTolerance) return { result: { accepted: false, refractoryUntilMs: this.state.refractoryUntilMs }, events: [] };
     const response = contactResponseFor(score.id, actor.animationState, scenePhaseAt(score, elapsedMs).phase, score.interactionPolicy.allowedResponses);
     this.state.refractoryUntilMs = timestampMs + score.interactionPolicy.refractoryMs;
@@ -31,23 +33,26 @@ export class ContactController {
     return { result: { accepted: true, response, refractoryUntilMs: this.state.refractoryUntilMs }, events };
   }
 
-  private isDisabled(score: SceneScore, preferences: SimulationPreferences, elapsedMs: number, timestampMs: number): boolean { return preferences.playbackMode === "tv-passive" || elapsedMs >= score.durationMs || timestampMs < this.state.refractoryUntilMs || timestampMs < this.state.forcedRestUntilMs || score.interactionPolicy.allowedResponses.length === 0; }
-  private closestActor(actors: MutableActor[], point: Point): MutableActor | undefined { return actors.filter((actor) => actor.visible).reduce<MutableActor | undefined>((closest, actor) => !closest || this.distance(actor, point) < this.distance(closest, point) ? actor : closest, undefined); }
+  private isDisabled(score: SceneScore, preferences: SimulationPreferences, elapsedMs: number, timestampMs: number): boolean { return preferences.playbackMode === "tv-passive" || scenePhaseAt(score, elapsedMs).phase === "finale" || timestampMs < this.state.refractoryUntilMs || timestampMs < this.state.forcedRestUntilMs || score.interactionPolicy.allowedResponses.length === 0; }
+  /** An animal behind cover is not a target: the contact would land on the scenery. Neither is one that still has to leave it. */
+  private closestActor(score: SceneScore, actors: MutableActor[], point: Point): MutableActor | undefined { return actors.filter((actor) => actor.visible && !actor.leavingCover && coveredShare(actor, score) <= .5).reduce<MutableActor | undefined>((closest, actor) => !closest || this.distance(actor, point) < this.distance(closest, point) ? actor : closest, undefined); }
   private distance(actor: MutableActor, point: Point): number { return Math.hypot(actor.x - point.x, actor.y - point.y); }
   private applyResponse(actor: MutableActor, response: TouchResponse["response"], point: Point, timestampMs: number): void {
     if (response === "reroute" || response === "redirect") {
-      // vx/vy is a unit heading; speed lives in currentSpeed.
-      const direction = normalize(actor.x - point.x, actor.y - point.y);
-      actor.vx = direction.x;
-      actor.vy = direction.y;
+      this.turnActor(actor, normalize(actor.x - point.x, actor.y - point.y), timestampMs);
       return;
     }
     if (response === "head-turn") { actor.turnStartMs = Math.max(timestampMs, 1); actor.pauseUntilMs = timestampMs + 650; }
     else if (response === "hop") actor.pauseUntilMs = timestampMs + 420;
-    else if (response === "reverse") { actor.vx *= -1; actor.vy *= -1; }
+    else if (response === "reverse") this.turnActor(actor, { x: -actor.vx, y: -actor.vy }, timestampMs);
     else if (response === "pause" || response === "land") actor.pauseUntilMs = timestampMs + 1_050;
-    else if (response === "hide") actor.hiddenUntilMs = timestampMs + 1_250;
+    else if (response === "hide") {
+      const [left, right] = beetleShelters, shelter = this.distance(actor, left) < this.distance(actor, right) ? left : right;
+      this.turnActor(actor, normalize(shelter.x - actor.x, shelter.y - actor.y), timestampMs);
+    }
   }
+  /** Sets the heading an actor turns to over the next steps; speed never changes. */
+  private turnActor(actor: MutableActor, heading: Point, timestampMs: number): void { actor.turnTarget = heading; actor.turnUntilMs = timestampMs + 1_600; }
   private recordRest(score: SceneScore, actors: MutableActor[], timestampMs: number, nextRandom: () => number, events: SceneEvent[]): void {
     const { rollingContactCap, restResponse } = score.interactionPolicy;
     this.acceptedTimes = [...this.acceptedTimes, timestampMs].filter((time) => timestampMs - time <= rollingContactCap.windowMs);

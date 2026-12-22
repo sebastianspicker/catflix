@@ -1,5 +1,5 @@
 import type { MotionStrategy } from "./motionTypes";
-import { accelerateAndMove, advancePoseBySpeed, easeInOut, rotateVelocity, steer, withDart } from "./motionMath";
+import { accelerateAndMove, advancePoseBySpeed, easeInOut, rotateVelocity, screenHeading, steer, withDart } from "./motionMath";
 import { clamp, pulse, smoothstep } from "./simulationMath";
 import { isLowMotion } from "./simulationTiming";
 import type { MutableActor } from "./actorFactory";
@@ -27,15 +27,17 @@ const beetleMotionFor = (time: number, state: string, progress: number, motionVa
   return { sheltering, seconds, stride, activity, desiredY: anchorY + Math.sin(seconds * .31 + turnBias) * .045 + (state === "reappearing" ? -.05 : 0) };
 };
 
+/** Ground beside the two ferns, where a frond hangs over part of the beetle. */
+export const beetleShelters = [{ x: .27, y: .5 }, { x: .79, y: .5 }] as const;
 const steerTowardShelter = (actor: MutableActor, deltaSeconds: number, approach: number, score: SceneScore): void => {
-  const shelter = actor.turnBias < 0 ? { x: .3, y: .4 } : { x: .7, y: .55 };
+  const shelter = beetleShelters[actor.turnBias < 0 ? 0 : 1];
   steer(actor, shelter.x - actor.x, shelter.y - actor.y, deltaSeconds, 2.2 * approach, score);
 };
 
 const beetlePresentationFor = ({ actor, motion, deltaSeconds, speed, maxSpeed, baseSpeed, reducedScale, lowMotion }: BeetlePresentationInput): Pick<MutableActor, "angle" | "stretchX" | "stretchY" | "scale" | "motionEnergy" | "propulsion" | "posePhase" | "state"> => {
   const gait = lowMotion ? 0 : Math.sin(motion.seconds * 8.8) * motion.activity;
   return {
-    angle: Math.atan2(actor.vy, actor.vx) + Math.PI / 2 + gait * .01, stretchX: 1 + gait * .018, stretchY: 1 - gait * .012,
+    angle: screenHeading(actor) + Math.PI / 2 + gait * .01, stretchX: 1 + gait * .018, stretchY: 1 - gait * .012,
     scale: actor.baseScale, motionEnergy: clamp(speed / maxSpeed + Math.abs(gait) * .18, 0, 1), propulsion: motion.stride * motion.activity,
     // Leg cycle cadence tracks actual crawl speed rather than wall time, so short pauses freeze the
     // gait instead of skating it forward while the beetle is not travelling. The reference speed

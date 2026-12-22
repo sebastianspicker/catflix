@@ -35,10 +35,8 @@ interface MotionMetadata {
   trajectory: readonly ("curved" | "direct" | "fluttering" | "grounded" | "authored")[];
   intermittency: "continuous" | "continuous-with-pauses" | "intermittent";
   directionChanges: "none" | "gentle" | "frequent" | "authored";
-  entranceEdges: readonly ("top" | "right" | "bottom" | "left")[];
-  exitEdges: readonly ("top" | "right" | "bottom" | "left")[];
   acceleration: "none" | "gentle" | "brief" | "variable";
-  occlusion: { frequency: "none" | "occasional" | "recurring"; duration: "brief" | "variable" | "sustained" };
+  occlusion: { frequency: "none" | "occasional" | "recurring"; duration: "none" | "brief" | "variable" | "sustained" };
 }
 interface ApparentSizeMetadata {
   frameWidthPercent: readonly [number, number];
@@ -48,11 +46,10 @@ interface ApparentSizeMetadata {
 }
 interface SceneVisualPackage {
   backgroundPlateUrl: string;
-  subjectPoseSheetUrl: string;
+  /** Every scene but the rope encounter has one. */
+  subjectPoseSheetUrl?: string;
   /** Authored only for the rope encounter; renderers do not infer asset paths. */
   ropeTextureUrl?: string;
-  foregroundOcclusion: "renderer-authored";
-  alternateTreatment: string;
 }
 interface CataloguePresentation {
   /** Product copy is authored alongside its manifest, never inferred from its id. */
@@ -60,17 +57,15 @@ interface CataloguePresentation {
   theme: "nature" | "inside";
   rhythm: "flowing" | "intermittent" | "grounded";
   note: string;
-  refereeLine: string;
 }
 export interface ContentManifest {
   id: SceneId;
   title: string;
   revision: string;
   subjectClass: "bird" | "fish" | "insect" | "object";
-  apparentSizeGuidance: string;
+  // Editorial notes from here to noveltyFamily, and in encounter: checked by the build, not measured and not shown in the app.
   apparentSize: ApparentSizeMetadata;
   contrast: { natural: string; enhanced: string };
-  motionProfile: string;
   motion: MotionMetadata;
   occlusion: string;
   supervision: string;

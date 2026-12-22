@@ -1,12 +1,12 @@
 const focusableSelector = [
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
+  'button:not(:disabled)',
+  'input:not(:disabled)',
+  'select:not(:disabled)',
+  'textarea:not(:disabled)',
   'a[href]',
   'summary',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',');
+  '[tabindex]',
+].map((selector) => `${selector}:not([tabindex="-1"])`).join(',');
 
 export function focusModal(dialog: HTMLElement): void {
   const preferredFocus = dialog.querySelector<HTMLElement>('[data-autofocus]');
@@ -22,29 +22,27 @@ export function createModalKeyDownHandler(dialog: HTMLElement, onClose: () => vo
       return;
     }
     if (event.key !== 'Tab') return;
-    trapTabWithin(dialog, event);
+    const target = tabTarget(visibleControls(dialog), document.activeElement, event.shiftKey);
+    if (target === undefined) return;
+    event.preventDefault();
+    (target ?? dialog).focus();
   };
 }
 
-function trapTabWithin(dialog: HTMLElement, event: KeyboardEvent): void {
-  const controls = visibleControls(dialog);
-  if (controls.length === 0) {
-    event.preventDefault();
-    dialog.focus();
-    return;
-  }
-  const first = controls[0]!;
-  const last = controls[controls.length - 1]!;
-  if (event.shiftKey && document.activeElement === first) moveFocus(event, last);
-  if (!event.shiftKey && document.activeElement === last) moveFocus(event, first);
+/**
+ * Where Tab must go to stay inside a dialog: undefined lets the browser move on, null means the
+ * dialog itself. Focus that is on none of the controls (the dialog, or the page behind it) is
+ * brought back in.
+ */
+export function tabTarget<T>(controls: readonly T[], active: unknown, backwards: boolean): T | null | undefined {
+  const first = controls[0], last = controls.at(-1);
+  if (first === undefined || last === undefined) return null;
+  const position = controls.indexOf(active as T);
+  if (backwards) return position <= 0 ? last : undefined;
+  return position < 0 || position === controls.length - 1 ? first : undefined;
 }
 
 function visibleControls(dialog: HTMLElement): HTMLElement[] {
   return [...dialog.querySelectorAll<HTMLElement>(focusableSelector)]
     .filter((control) => control.getClientRects().length > 0);
-}
-
-function moveFocus(event: KeyboardEvent, target: HTMLElement): void {
-  event.preventDefault();
-  target.focus();
 }

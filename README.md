@@ -90,24 +90,26 @@ or run it locally with `npm run dev` and open `/demo`.
 ![Desktop catalogue](docs/screenshots/catalogue-desktop.png)
 
 Five finite encounters with theme, subject, and rhythm filters, a local
-watchlist, and a curator note for each scene.
+watchlist, and a short description of each scene.
 
 ### 2. Set the room
 
 ![Safety gate](docs/screenshots/safety-gate.png)
 
-Playback stays locked until you choose a screen context and tick one room
-check: a stable device, protected cables, a clear exit, and continuous
-supervision — the safety checklist described in [Catflix product
-principles](PRODUCT.md#safety). The check stays ticked for later encounters
-until you reload the page, and you can untick it at any time.
+Playback stays locked until you tick one room check: a stable device,
+protected cables, nothing sharp or breakable in reach, a clear exit, and
+continuous supervision — the safety checklist described in [Catflix product
+principles](PRODUCT.md#safety). The dialog also says when to stop. The check
+stays ticked for later encounters on the same day, until you reload the page
+or untick it.
 
 ### 3. Watch together
 
 ![Tablet scene](docs/screenshots/tablet-scene.png)
 
 The player starts muted and keeps owner controls outside the scene itself,
-with pause, stop, and a scene-motion setting.
+with pause, stop, sound, and a low-motion setting. Scenes with a quiet
+background sound have a separate switch for it, which starts off.
 
 ### 4. Take it anywhere
 
@@ -144,6 +146,12 @@ Specifically:
   for the current page visit only, using memory instead of durable storage.
   Import and export are disabled in that mode, so temporary data can never
   be mistaken for a saved backup.
+- You can keep Catflix open in more than one tab; watchlist additions and
+  removals from each tab are kept.
+- Safari deletes a site's data after seven days of Safari use without a
+  visit. Export a copy regularly, or add Catflix to your Home Screen.
+- Damaged records are hidden and counted in **Your records**. You can download
+  a recovery export and then delete them.
 - Existing records that are larger than the normal limits are never
   truncated or silently dropped. A separate **"recover an oversized
   record"** action downloads a distinct recovery copy before you delete
@@ -232,6 +240,8 @@ automatic; pushes and human-authored pull requests do not publish the app.
 - [Screenshots](docs/SCREENSHOTS.md) — the checked-in surface gallery.
 - [Security policy](SECURITY.md) — how private local records and security
   reports are handled.
+- The licence texts of the bundled libraries are published with the site as
+  `licenses.md`.
 - [Asset notice](NOTICE.md) and [visual asset provenance](assets/masters/PROVENANCE.md)
   — the boundary between the MIT-licensed code and the separately licensed
   visual assets.

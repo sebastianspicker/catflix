@@ -10,4 +10,6 @@ export interface ActorMotionContext {
   elapsedMs: number;
   forcedRestUntilMs: number;
 }
+/** Brings an actor to rest; returns true once it has stopped. */
+export type SettleStrategy = (actor: MutableActor, deltaSeconds: number, context: ActorMotionContext) => boolean;
 export type MotionStrategy = (actor: MutableActor, time: number, deltaSeconds: number, reducedScale: number, behavior: SceneBehavior, progress: number, context: ActorMotionContext) => void;

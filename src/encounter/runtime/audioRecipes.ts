@@ -81,7 +81,8 @@ function wingPlan(random: () => number): VoicePlan {
   const points: GainPoint[] = [silence(0), { atMs: attackMs, gain: peakGain }];
   let cursor = attackMs;
   let crest = true;
-  while (cursor + period / 2 < durationMs) {
+  // Leaves at least 20 ms for the last fade, so the sound never ends in a click.
+  while (cursor + period / 2 < durationMs - 20) {
     cursor += period / 2;
     points.push({ atMs: cursor, gain: crest ? peakGain * 0.35 : peakGain });
     crest = !crest;

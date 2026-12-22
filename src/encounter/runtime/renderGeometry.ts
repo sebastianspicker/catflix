@@ -1,10 +1,11 @@
-import type { Point, SceneActorSnapshot, SceneId, SceneMotionMode, SceneScore, SceneSnapshot } from "../../domain";
+import { SCENE_ASPECT, VISIBLE_SHARE, type Point, type SceneActorSnapshot, type SceneId, type SceneMotionMode, type SceneScore, type SceneSnapshot } from "../../domain";
 
 /** Pose sheets hold 8 frames (4 by 2); any frame number wraps into that range. */
 const poseIndex = (poseFrame: number): number => ((Math.floor(poseFrame) % 8) + 8) % 8;
 export const poseTextureFrame = (poseFrame: number): string => `pose-${poseIndex(poseFrame)}`;
 export const poseHalfTextureFrame = (poseFrame: number, side: -1 | 1): string => `${poseTextureFrame(poseFrame)}-${side < 0 ? "L" : "R"}`;
-export const spriteUsesHorizontalFlip = (sceneId: SceneId): boolean => sceneId === "balcony-birds";
+/** Horizontal mirroring of a side-view picture: birds are painted facing right, the koi facing left. */
+export const spriteMirror = (sceneId: SceneId, facing: -1 | 1): -1 | 1 => sceneId === "balcony-birds" ? facing : sceneId === "koi-pool" && facing > 0 ? -1 : 1;
 export const orderedActors = (state: SceneSnapshot): SceneActorSnapshot[] => [...state.actors].sort((left, right) => left.depth - right.depth);
 
 const teleportDistance = 0.12;
@@ -46,9 +47,9 @@ export function poseCrop(sheetWidth: number, sheetHeight: number, poseFrame: num
 const defaultAnchor: Point = { x: .5, y: .5 };
 const poseAnchors = new Map<Exclude<SceneId, "red-string">, readonly Point[]>([
   ["balcony-birds", [{ x: .5, y: .58 }, { x: .51, y: .58 }, { x: .49, y: .58 }, { x: .5, y: .61 }, { x: .48, y: .53 }, { x: .47, y: .52 }, { x: .48, y: .53 }, { x: .5, y: .82 }]],
-  ["koi-pool", [{ x: .55, y: .72 }, { x: .34, y: .68 }, { x: .43, y: .66 }, { x: .44, y: .68 }, { x: .25, y: .69 }, { x: .41, y: .72 }, { x: .5, y: .72 }, { x: .42, y: .73 }]],
+  ["koi-pool", [{ x: .5, y: .5 }]],
   ["paper-moth", [{ x: .48, y: .49 }, { x: .49, y: .5 }, { x: .5, y: .51 }, { x: .5, y: .52 }, { x: .6, y: .51 }, { x: .59, y: .51 }, { x: .58, y: .51 }, { x: .48, y: .52 }]],
-  ["beetle-under-the-fern", [{ x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }, { x: .5, y: .53 }]],
+  ["beetle-under-the-fern", [{ x: .5, y: .53 }]],
 ]);
 
 export function poseAnchor(sceneId: SceneId, poseFrame: number): Point {
@@ -58,12 +59,26 @@ export function poseAnchor(sceneId: SceneId, poseFrame: number): Point {
   return sceneAnchors?.at(frame) ?? sceneAnchors?.[0] ?? defaultAnchor;
 }
 
-export function coverRect(sourceWidth: number, sourceHeight: number, targetWidth: number, targetHeight: number): { x: number; y: number; width: number; height: number } {
-  const scale = Math.max(targetWidth / Math.max(sourceWidth, 1), targetHeight / Math.max(sourceHeight, 1));
-  const width = sourceWidth * scale;
-  const height = sourceHeight * scale;
-  return { x: (targetWidth - width) / 2, y: (targetHeight - height) / 2, width, height };
+/** Every stage shows at least this central share of a scene; animals stay inside it. */
+
+/**
+ * Where the 16:9 scene lies on a stage. It fills the stage like a cover image, but is never cropped
+ * beyond the visible share: an upright screen shows dark bands instead of losing the animals.
+ */
+export function sceneRect(stageWidth: number, stageHeight: number): Rect {
+  const fullWidth = stageHeight * SCENE_ASPECT;
+  const width = Math.max(1, Math.round(Math.min(Math.max(stageWidth, fullWidth), stageWidth / VISIBLE_SHARE.width, fullWidth / VISIBLE_SHARE.height)));
+  const height = Math.max(1, Math.round(width / SCENE_ASPECT));
+  return { x: Math.round((stageWidth - width) / 2), y: Math.round((stageHeight - height) / 2), width, height };
 }
+
+/** Converts a position on the stage into scene coordinates. */
+export function scenePoint(stageWidth: number, stageHeight: number, x: number, y: number): Point {
+  const scene = sceneRect(stageWidth, stageHeight);
+  return { x: (x - scene.x) / scene.width, y: (y - scene.y) / scene.height };
+}
+
+export const ropeThickness = (sceneWidth: number): number => Math.max(4, Math.round(sceneWidth * .01));
 
 export function ropeCurve(actor: SceneActorSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): { start: Point; control: Point; end: Point } {
   const deformation = sceneMotionMode === "low" ? .25 : 1;
@@ -80,7 +95,7 @@ export function quadraticPoints(start: Point, control: Point, end: Point): Point
   });
 }
 
-interface Rect { x: number; y: number; width: number; height: number }
+export interface Rect { x: number; y: number; width: number; height: number }
 
 interface MothWingHalf {
   side: -1 | 1;
@@ -105,26 +120,31 @@ export function mothWingHalves(crop: Rect, wing: number, anchorX: number): [Moth
   ];
 }
 
-export const birdWingColors = (enhanced: boolean): { fill: string; edge: string } => enhanced ? { fill: "#5b7ab3", edge: "#3d5287" } : { fill: "#46639b", edge: "#2c3f6e" };
+/** "Enhanced" lifts an animal by a screen blend with this grey; both renderers use the same formula. */
+export const ENHANCED_LIFT = 0x3a3a3a;
+const lifted = (color: string): string => `#${[1, 3, 5].map((at) => { const value = Number.parseInt(color.slice(at, at + 2), 16), lift = ENHANCED_LIFT & 0xff; return Math.round(value + lift - value * lift / 255).toString(16).padStart(2, "0"); }).join("")}`;
+const wingColors = { fill: "#46639b", edge: "#2c3f6e" }, liftedWingColors = { fill: lifted(wingColors.fill), edge: lifted(wingColors.edge) };
+export const birdWingColors = (enhanced: boolean): { fill: string; edge: string } => enhanced ? liftedWingColors : wingColors;
 
 type WingPoint = readonly [number, number];
 const wingOutline: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.6, .13]];
 const wingEdgeBand: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.75, -.04], [.3, -.09]];
 
-/** Paper-cut wing (fill plus a thin leading-edge band) in screen space, rooted on the bird's back and raised by wing * 50 degrees. */
+// The painted wing meets the body here, as a fraction of the bird's 3:4 picture cell.
+const SHOULDER: Point = { x: .58, y: .47 }, BIRD_CELL_RATIO = 4 / 3;
+/** Paper-cut wing (fill plus a thin leading-edge band) in screen space, rooted at the bird's shoulder and raised by wing * 50 degrees. */
 export function birdWingPolygon(actor: SceneActorSnapshot, displayWidth: number, width: number, height: number): { fill: Point[]; edge: Point[] } {
   const anchor = poseAnchor("balcony-birds", actor.poseFrame);
   const length = displayWidth * .45;
   const theta = actor.wing * 50 * Math.PI / 180;
-  // Shoulder: on the back, slightly above and behind the body centre (the sprite faces +x before mirroring).
-  const shoulder = { x: (.5 - anchor.x - .08) * displayWidth, y: (.5 - anchor.y) * displayWidth * .8 - .08 * displayWidth };
+  const shoulder = { x: (SHOULDER.x - anchor.x) * displayWidth, y: (SHOULDER.y - anchor.y) * displayWidth * BIRD_CELL_RATIO };
   const along = { x: -Math.cos(theta), y: -Math.sin(theta) };
   const across = { x: -Math.sin(theta), y: Math.cos(theta) };
   const cos = Math.cos(actor.angle);
   const sin = Math.sin(actor.angle);
   const place = ([u, v]: WingPoint): Point => {
-    const x = (shoulder.x + along.x * u * length + across.x * v * length) * actor.facing;
-    const y = shoulder.y + along.y * u * length + across.y * v * length;
+    const x = (shoulder.x + along.x * u * length + across.x * v * length) * actor.facing * actor.scaleX;
+    const y = (shoulder.y + along.y * u * length + across.y * v * length) * actor.scaleY;
     return { x: actor.x * width + x * cos - y * sin, y: actor.y * height + x * sin + y * cos };
   };
   return {
@@ -134,40 +154,30 @@ export function birdWingPolygon(actor: SceneActorSnapshot, displayWidth: number,
 }
 
 /**
- * Offscreen copy of the plate inside each occlusion zone (stage colour first, then the plate at its
- * background alpha), so drawing it over actors makes them pass behind the real planter, pots or fern.
+ * Offscreen copy of the plate inside each cover outline (stage colour first, then the plate at its
+ * background alpha), so drawing it over the animals makes them pass behind the real planter or fern.
  */
-export function buildForegroundCanvas(plate: CanvasImageSource & { width: number; height: number }, zones: SceneScore["occlusionZones"], width: number, height: number, plateAlpha: number, stageColor: string): HTMLCanvasElement {
+export function buildForegroundCanvas(plate: CanvasImageSource, zones: SceneScore["occlusionZones"], width: number, height: number, plateAlpha: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) return canvas;
-  const cover = coverRect(plate.width, plate.height, width, height);
-  for (const zone of zones) {
-    context.save();
+  // Filling the outlines and painting onto them is much cheaper than clipping to all of them.
+  context.fillStyle = STAGE_COLOR;
+  for (const { outline } of zones) {
     context.beginPath();
-    context.rect(zone.minX * width, zone.minY * height, (zone.maxX - zone.minX) * width, (zone.maxY - zone.minY) * height);
-    context.clip();
-    context.fillStyle = stageColor;
-    context.fillRect(0, 0, width, height);
-    context.globalAlpha = plateAlpha;
-    context.drawImage(plate, cover.x, cover.y, cover.width, cover.height);
-    context.restore();
+    outline.forEach((point, index) => { if (index === 0) context.moveTo(point.x * width, point.y * height); else context.lineTo(point.x * width, point.y * height); });
+    context.closePath();
+    context.fill();
   }
+  context.globalCompositeOperation = "source-atop";
+  context.globalAlpha = plateAlpha;
+  context.drawImage(plate, 0, 0, width, height);
   return canvas;
 }
 
-interface OccluderSurface {
-  fillStyle(color: number, alpha: number): void;
-  rect(x: number, y: number, width: number, height: number): void;
-  ellipse(x: number, y: number, width: number, height: number): void;
-}
-
-export function drawOccluder(sceneId: SceneId, surface: OccluderSurface, width: number, height: number): void {
-  // Foreground forms are intentionally static: they restore spatial layering without invented ambience.
-  if (sceneId === "balcony-birds" || sceneId === "beetle-under-the-fern") return;
-  if (sceneId === "koi-pool") { surface.fillStyle(0x1a3027, .14); surface.ellipse(width * .76, height * .84, width * .28, height * .08); return; }
-  if (sceneId === "paper-moth") { surface.fillStyle(0x161516, .72); surface.rect(width * .93, 0, width * .07, height); return; }
-  surface.fillStyle(0x1a1718, .24); surface.rect(0, 0, width * .025, height); surface.rect(width * .975, 0, width * .025, height);
-}
+/** The colour behind every scene and in the bands beside it; matches .simulation-stage. */
+export const STAGE_COLOR = "#040711";
+/** Identical for both variants: "enhanced" lifts the subject, not the scene. */
+export const PLATE_ALPHA = .78;

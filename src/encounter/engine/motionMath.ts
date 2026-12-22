@@ -1,4 +1,4 @@
-import type { SceneScore } from "../../domain";
+import { insideOutline, SCENE_ASPECT, type Point, type SceneScore } from "../../domain";
 import type { ActorMotionContext } from "./motionTypes";
 import type { MutableActor } from "./actorFactory";
 import { clamp, lerp, normalize, seeded01, smoothstep } from "./simulationMath";
@@ -26,10 +26,23 @@ export const advancePoseBySpeed = (posePhase: number, deltaSeconds: number, spee
   const cadence = baseCadence * clamp(speed / Math.max(referenceSpeed, Number.EPSILON), .35, 1.6);
   return (posePhase + deltaSeconds * cadence) % 1;
 };
-export const steer = (actor: MutableActor, desiredX: number, desiredY: number, deltaSeconds: number, responsiveness: number, score: SceneScore): void => {
+export const turnToward = (actor: MutableActor, desiredX: number, desiredY: number, deltaSeconds: number, responsiveness: number, score: SceneScore): void => {
   const desired = normalize(desiredX, desiredY), currentAngle = Math.atan2(actor.vy, actor.vx), desiredAngle = Math.atan2(desired.y, desired.x), angularDifference = Math.atan2(Math.sin(desiredAngle - currentAngle), Math.cos(desiredAngle - currentAngle));
   const maximumTurn = Math.min(responsiveness * deltaSeconds, score.maxAcceleration * .62 * deltaSeconds / Math.max(actor.currentSpeed, .012));
   const nextAngle = currentAngle + clamp(angularDifference, -maximumTurn, maximumTurn); actor.vx = Math.cos(nextAngle); actor.vy = Math.sin(nextAngle);
+};
+/** A scene's own steering. It waits while a contact or leaving cover is turning the actor. */
+export const steer = (actor: MutableActor, desiredX: number, desiredY: number, deltaSeconds: number, responsiveness: number, score: SceneScore): void => {
+  if (!actor.turnTarget) turnToward(actor, desiredX, desiredY, deltaSeconds, responsiveness, score);
+};
+/** Direction of travel as seen on screen, where a scene is wider than it is high. */
+export const screenHeading = (actor: Pick<MutableActor, "vx" | "vy">): number => Math.atan2(actor.vy, actor.vx * SCENE_ASPECT);
+const STEEPEST_PITCH = .87;
+/** Animals painted from the side are mirrored by direction and tilted along their path. Beyond the
+ *  steepest pitch they narrow, as a turning body does, so the mirroring happens while they are thin. */
+export const sideView = (actor: Pick<MutableActor, "vx" | "vy">): { pitch: number; narrow: number } => {
+  const pitch = Math.atan2(actor.vy, Math.abs(actor.vx) * SCENE_ASPECT), steep = clamp((Math.abs(pitch) - STEEPEST_PITCH) / (Math.PI / 2 - STEEPEST_PITCH), 0, 1), narrow = Math.max(.08, Math.cos(steep * Math.PI / 2));
+  return { pitch: (actor.vx < 0 ? -1 : 1) * clamp(pitch, -STEEPEST_PITCH, STEEPEST_PITCH) * narrow, narrow };
 };
 const dartStates: ReadonlySet<string> = new Set(["flying", "fluttering", "crawling", "dragging"]);
 /** Once per moving behaviour instance (seeded, ~50%), lifts the target speed toward maxSpeed for 300-600 ms. Never in low motion or within 4 s of a contact; accelerateAndMove still caps it. */
@@ -44,19 +57,25 @@ export const accelerateAndMove = (actor: MutableActor, targetSpeed: number, delt
   actor.currentSpeed += clamp(clamp(targetSpeed, 0, score.maxSpeed) - actor.currentSpeed, -score.maxAcceleration * .62 * deltaSeconds, score.maxAcceleration * .62 * deltaSeconds);
   actor.x += actor.vx * actor.currentSpeed * deltaSeconds; actor.y += actor.vy * actor.currentSpeed * deltaSeconds; return actor.currentSpeed;
 };
+export const aheadOf = (actor: MutableActor): Point => ({ x: actor.x + actor.vx * actor.currentSpeed * .7, y: actor.y + actor.vy * actor.currentSpeed * .7 });
 export const keepInsideFrame = (actor: MutableActor, deltaSeconds: number, score: SceneScore): void => {
-  const marginX = .18, marginY = .16; let avoidX = actor.vx, avoidY = actor.vy;
-  if (actor.x < marginX) avoidX += (marginX - actor.x) * 24; if (actor.x > 1 - marginX) avoidX -= (actor.x - (1 - marginX)) * 24;
-  if (actor.y < marginY) avoidY += (marginY - actor.y) * 24; if (actor.y > 1 - marginY) avoidY -= (actor.y - (1 - marginY)) * 24;
-  steer(actor, avoidX, avoidY, deltaSeconds, 5.5, score);
+  const { minX, maxX, minY, maxY } = score.containment, margin = .04;
+  // Where the actor would be shortly: a fast one needs more room to turn.
+  const { x, y } = aheadOf(actor); let avoidX = actor.vx, avoidY = actor.vy;
+  if (x < minX + margin) avoidX += (minX + margin - x) * 24; if (x > maxX - margin) avoidX -= (x - maxX + margin) * 24;
+  if (y < minY + margin) avoidY += (minY + margin - y) * 24; if (y > maxY - margin) avoidY -= (y - maxY + margin) * 24;
+  turnToward(actor, avoidX, avoidY, deltaSeconds, 5.5, score);
 };
-export const occlusionStrength = (actor: MutableActor, score: SceneScore): number =>
-  score.occlusionZones.reduce((strongest, zone) => {
-    const feather = score.id === "koi-pool" ? .07 : .035;
-    return Math.max(strongest, smoothstep(zone.minX - feather, zone.minX + feather, actor.x) * (1 - smoothstep(zone.maxX - feather, zone.maxX + feather, actor.x)) * smoothstep(zone.minY - feather, zone.minY + feather, actor.y) * (1 - smoothstep(zone.maxY - feather, zone.maxY + feather, actor.y)));
-  }, 0);
-export const approachSurface = (actor: MutableActor, targetX: number, targetY: number, deltaSeconds: number, maximumSpeed: number, motionScale: number, score: SceneScore): boolean => {
-  const offsetX = targetX - actor.x, offsetY = targetY - actor.y, distance = Math.hypot(offsetX, offsetY), direction = normalize(offsetX, offsetY), desiredSpeed = Math.min(maximumSpeed * motionScale, distance * 1.5), velocityChange = score.maxAcceleration * .42 * deltaSeconds;
-  actor.surfaceVx += clamp(direction.x * desiredSpeed - actor.surfaceVx, -velocityChange, velocityChange); actor.surfaceVy += clamp(direction.y * desiredSpeed - actor.surfaceVy, -velocityChange, velocityChange); actor.x += actor.surfaceVx * deltaSeconds; actor.y += actor.surfaceVy * deltaSeconds;
-  return distance < .014 && Math.hypot(actor.surfaceVx, actor.surfaceVy) < .008;
+// The centre, an inner ring and an outer ring of the body.
+const bodySamples: readonly Point[] = [{ x: 0, y: 0 }, ...[.5, .85].flatMap((radius, ring) => Array.from({ length: 6 }, (_, index) => ({ x: Math.cos((index + ring / 2) * Math.PI / 3) * radius, y: Math.sin((index + ring / 2) * Math.PI / 3) * radius })))];
+/** Share of an actor's body behind the scene's cover, from 0 to 1. */
+export const coveredShare = (actor: Pick<MutableActor, "x" | "y" | "angle" | "scale">, score: SceneScore): number => {
+  if (score.occlusionZones.length === 0) return 0;
+  const width = score.displayWidth * actor.scale, cos = Math.cos(actor.angle), sin = Math.sin(actor.angle);
+  const covered = bodySamples.filter((sample) => {
+    const across = sample.x * score.body.halfWidth * width, down = sample.y * score.body.halfHeight * width;
+    const x = actor.x + across * cos - down * sin, y = actor.y + (across * sin + down * cos) * SCENE_ASPECT;
+    return score.occlusionZones.some((zone) => insideOutline(zone.outline, x, y));
+  });
+  return covered.length / bodySamples.length;
 };

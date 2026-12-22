@@ -1,7 +1,7 @@
 import type { AssetProvenance } from "../catalogue/model/contentManifest";
 import type { SceneId } from "../domain";
 import { createLocalDataBackend, openLocalDatabase, storeNames } from "./indexedDb";
-import type { LocalDataAdmission, LocalDataState, StoreName } from "./indexedDb";
+import type { LocalDataAdmission, LocalDataBackend, LocalDataState, StoreName } from "./indexedDb";
 import {
   decodeExport,
   exportLocalData,
@@ -19,7 +19,7 @@ import {
   isQueueItem,
   normalizeSettings,
 } from "./records";
-import { deleteRecord, listRecordHistory, saveObservationWithComparison } from "./recordHistory";
+import { deleteDamagedRecords, deleteRecord, listRecordHistory, saveObservationWithComparison } from "./recordHistory";
 import type {
   CatflixDataExport,
   DeviceSettings,
@@ -36,13 +36,14 @@ export interface LocalRepository {
   getSettings(): Promise<DeviceSettings>;
   setSettings(settings: DeviceSettings): Promise<void>;
   getQueue(): Promise<QueueItem[]>;
-  setQueue(queue: readonly QueueItem[]): Promise<void>;
+  changeQueue(added: readonly QueueItem[], removed: readonly SceneId[]): Promise<void>;
   getProgress(sceneId: SceneId): Promise<ProgressRecord | undefined>;
   saveProgress(progress: ProgressRecord): Promise<void>;
   listRecordHistory(): Promise<LocalRecordHistory>;
   saveObservationWithComparison(observation: SessionObservation): Promise<LocalRecordHistory>;
   deleteRecord(target: RecordDeletionTarget): Promise<LocalRecordHistory>;
-  saveProvenance(asset: AssetProvenance | readonly AssetProvenance[]): Promise<void>;
+  deleteDamagedRecords(): Promise<LocalRecordHistory>;
+  saveProvenance(assets: readonly AssetProvenance[]): Promise<void>;
   exportData(): Promise<CatflixDataExport>;
   exportRecoveryData(): Promise<CatflixDataExport>;
   prepareImport(data: unknown): ImportPreview;
@@ -51,25 +52,28 @@ export interface LocalRepository {
   subscribeStorageStatus(listener: (status: StorageStatus) => void): () => void;
 }
 
-export function createLocalRepository(): LocalRepository {
+/** `motionWithoutChoice` is the scene motion that applies, and is exported, as long as the owner has not chosen one. */
+export function createLocalRepository(motionWithoutChoice: () => DeviceSettings["sceneMotionMode"] = () => "standard"): LocalRepository {
   const backend = createLocalDataBackend(keyFor, openLocalDatabase, admitLocalData);
   const preparedImports = new WeakMap<ImportPreview, CatflixDataExport>();
   return {
-    async getSettings() { return normalizeSettings(await backend.get<unknown>("settings", "device")); },
+    async getSettings() { return normalizeSettings(await backend.get<unknown>("settings", "device"), motionWithoutChoice()); },
     setSettings: (settings) => isDeviceSettings(settings) ? backend.put("settings", cloneValue(settings)) : Promise.reject(new Error("Invalid device settings.")),
-    async getQueue() { return (await backend.values<QueueItem>("queue")).filter(isQueueItem); },
-    setQueue: (queue) => queue.every(isQueueItem) ? backend.replace("queue", queue) : Promise.reject(new Error("Invalid queue item.")),
+    // The database returns entries by key, so the order they were added in has to be restored here.
+    async getQueue() { return (await backend.values<QueueItem>("queue")).filter(isQueueItem).sort((left, right) => Date.parse(left.addedAt) - Date.parse(right.addedAt)); },
+    changeQueue: (added, removed) => added.every(isQueueItem) ? changeQueue(backend, added, removed) : Promise.reject(new Error("Invalid queue item.")),
     async getProgress(sceneId) { const value = await backend.get<ProgressRecord>("progress", sceneId); return value && isProgressRecord(value) ? value : undefined; },
     saveProgress: (progress) => isProgressRecord(progress) ? backend.put("progress", progress) : Promise.reject(new Error("Invalid progress record.")),
     async listRecordHistory() { return listRecordHistory(backend); },
     async saveObservationWithComparison(observation) { return saveObservationWithComparison(backend, observation); },
     async deleteRecord(target) { return deleteRecord(backend, target); },
-    saveProvenance: (asset) => saveProvenance(backend, asset),
-    async exportData() { return exportLocalData(backend); },
-    async exportRecoveryData() { return exportRecoveryLocalData(backend); },
+    async deleteDamagedRecords() { return deleteDamagedRecords(backend); },
+    saveProvenance: (assets) => saveProvenance(backend, assets),
+    async exportData() { return exportLocalData(backend, motionWithoutChoice()); },
+    async exportRecoveryData() { return exportRecoveryLocalData(backend, motionWithoutChoice()); },
     prepareImport(data) {
       const sourceSchemaVersion = sourceSchemaVersionFor(data);
-      const decoded = decodeExport(data);
+      const decoded = decodeExport(data, motionWithoutChoice());
       const preview: ImportPreview = { sourceSchemaVersion, targetSchemaVersion: 2, exportedAt: decoded.exportedAt, counts: localDataCounts(decoded) };
       preparedImports.set(preview, decoded);
       return preview;
@@ -83,6 +87,16 @@ export function createLocalRepository(): LocalRepository {
     getStorageStatus: () => backend.getStatus(),
     subscribeStorageStatus: (listener) => backend.subscribeStatus(listener),
   };
+}
+
+// Writes only what this tab changed, so entries stored by another tab or an import stay.
+function changeQueue(backend: LocalDataBackend, added: readonly QueueItem[], removed: readonly SceneId[]): Promise<void> {
+  return backend.transact(["queue"], (transaction) => {
+    const stored = transaction.values<QueueItem>("queue");
+    stored.filter((item) => removed.includes(item.sceneId)).forEach((item) => { transaction.delete("queue", item.id); });
+    const queued = new Set(stored.filter(isQueueItem).map((item) => item.sceneId));
+    added.filter((item) => !queued.has(item.sceneId)).forEach((item) => { transaction.put("queue", item); });
+  });
 }
 
 const capacityTimestamp = "2000-01-01T00:00:00.000Z";

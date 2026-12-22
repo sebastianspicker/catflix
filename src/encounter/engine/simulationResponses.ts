@@ -16,7 +16,7 @@ const responseRules = new Map<string, ContactResponse>([
   ["koi-pool:*:*", "redirect"],
   ["paper-moth:landed:*", "land"],
   ["paper-moth:*:*", "reroute"],
-  ["beetle-under-the-fern:sheltering:*", "hide"],
+  ["beetle-under-the-fern:sheltering:*", "pause"],
   ["beetle-under-the-fern:reappearing:*", "hide"],
   ["beetle-under-the-fern:*:reappearance", "reverse"],
   ["beetle-under-the-fern:*:*", "pause"],

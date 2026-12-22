@@ -74,8 +74,8 @@ flowchart LR
 or the repository. `useCatalogueApp` is the only component that calls the
 repository, through the helpers in `cataloguePersistence.ts`. The
 `EncounterRuntime` (in `host.ts`) owns the frame loop and hands each engine
-snapshot to whichever renderer is active; Phaser and the audio recipes are
-fetched with dynamic `import()` only when needed. If IndexedDB cannot open,
+snapshot to whichever renderer is active; Phaser is fetched with a dynamic
+`import()` only when needed. If IndexedDB cannot open,
 the repository keeps the same interface but stores records in page memory
 (degraded mode, see below).
 
@@ -99,14 +99,15 @@ that responsibility plus what may or may not depend on it.
 | `src/domain/` | Stable scene, variant, playback, setup, and simulation contracts | Pure lowest-level vocabulary; imports no product module |
 | `src/catalogue/model/` | Five authored scene aggregates, validation, provenance, manifests, and scene-score projections | Pure content source of truth; depends on `domain` |
 | `src/encounter/engine/` | Seeded actor state, timing, motion, contact policy, rest windows, events, and completion | Pure simulation; depends on `domain` |
-| `src/encounter/session.ts` | Converts a selected manifest and setup into a session plan | Depends on `domain` and catalogue model |
+| `src/encounter/session.ts` | Types of a session plan and its A/B comparison; `src/app/workflow.ts` builds the plan | Depends on `domain` and catalogue model |
 | `src/encounter/runtime/` | Browser lifecycle, Canvas renderer, lazy Phaser renderer, visibility, pointers, and synthesized Web Audio playback | Browser adapter over the engine and catalogue runtime inputs |
 | `src/encounter/ui/` | Safety gate, player shell, owner controls, curator, and observation forms | React presentation and encounter orchestration |
 | `src/local-data/` | Versioned records, validation, IndexedDB, degraded memory, import/export, and repository operations | Only persistence boundary |
 | `src/catalogue/ui/` | Catalogue, filters, queue, evidence summaries, and local-data controls | Renders supplied application state; owns no workflow or persistence |
-| `src/research/` | `/research` route and safe Markdown presentation | Loads the maintained research Markdown at build time |
+| `src/research/` | `/research` route, safe Markdown presentation, and the evidence summaries the catalogue shows | Loads the maintained research Markdown at build time |
 | `src/demo/` | `/demo` screenshot tour of the shipped surfaces | Reads checked-in screenshots and `paths`; owns no product rules |
 | `src/ui/`, `src/styles/` | Shared presentation primitives and global/feature CSS | No product rules |
+| `src/paths.ts` | Public paths under the deployed base path | Imports no product module; any browser module may use it |
 | `src/app/`, `src/App.tsx`, `src/main.tsx` | Workflow state, module composition, route selection, and lazy screen loading | Application integration only |
 
 A few terms worth defining before the table above makes full sense: a
@@ -132,8 +133,10 @@ flowchart TD
     app --> localData[local-data]
     app --> catalogueUI
     app --> encounterUI
+    app --> research
 
     catalogueUI --> catalogueModel
+    catalogueUI --> research
     encounterUI --> encounterSession
     encounterUI --> encounterRuntime[encounter/runtime]
     encounterUI --> localData
@@ -205,7 +208,10 @@ single content source. It projects to a validated public manifest and a
 deterministic scene score. The engine owns simulation truth: Canvas and Phaser render the very same snapshots that the
 engine computes, rather than each keeping their own version of what's
 happening. Canvas starts synchronously (immediately, without waiting on
-anything else to load) and stays the fallback renderer if Phaser can't load.
+anything else to load) and stays on screen until Phaser has drawn its first
+frame. It remains the renderer if Phaser can't load, if WebGL or a picture is
+missing, and it takes over again from the same state if the browser withdraws
+the graphics context.
 Passive television mode rejects contact input in both the runtime and the
 engine — that is, even if a touch event somehow reached the code, both
 layers refuse to act on it.
@@ -225,8 +231,10 @@ Sessions are finite by design. Three accepted target contacts within 20
 seconds open a 10-to-12-second quiet rest window: a short, automatic pause
 built into the simulation itself, not a UI-only effect. The window rolls:
 whenever three accepted contacts fall within 20 seconds, another rest opens,
-whether or not the owner dismissed the first reminder, and the reminder is
-shown only once. Contacts during a rest are not accepted. Contact responses
+whether or not the owner dismissed the first reminder. A dismissed reminder
+returns with the next such rest. Contacts during this rest window and during the finale
+are not accepted; in a scene's own authored rest they get the usual quiet
+response. Contact responses
 never add speed, actors, sound, contrast, or duration — touching the scene
 cannot escalate it. Playback begins muted, and only the owner's explicit
 gesture enables Web Audio (the browser API used for in-page sound); each
@@ -236,17 +244,30 @@ sound file.
 
 A sound event fires when a subject enters a state mapped to that sound (a
 bird taking off, a beetle starting to crawl or sheltering), at least 7
-seconds after the previous one (14 for the koi). A hidden subject can still
+seconds after the previous one (14 for the koi). A covered subject can still
 make its sound, so a cat can follow it by ear. Every partial and filter
-stays at or below 16 kHz. Koi, beetle and string scenes also play an optional
-ambience bed while sound is on. It is a filtered noise loop about 18 dB under
-the events, faded in over 3 seconds, and it stops on pause, on sound off and
-at the end.
+stays at or below 16 kHz, and the audio context runs at 32 kHz, which cannot
+carry anything higher; a browser that refuses that rate gets a steep filter
+instead. Koi, beetle and string scenes also have a quiet background sound with
+its own switch. It starts off in every session, is heard only while sound is
+on, and stops on pause, on sound off and at the end. It is a filtered noise
+loop about 18 dB under the events, faded in over 3 seconds. If sound cannot
+start, or the browser stops it, the switch goes back to off and says so.
 
-Hiding is drawn, not faded. Each scene's occlusion zones are copied from the
-background plate into a cover layer that the renderers draw above the
-subjects, so a subject passes behind the real planter, fern or lily pads. The
-engine only records that a subject is mostly inside a zone. Behaviour cycles
+Every scene has a fixed 16:9 shape, and animals, scenery and touches share the
+coordinates of its background picture. The renderers fit that shape to the
+stage: they crop at most its outer edges, which animals never enter, and show
+dark bands on upright or very wide screens instead of cropping further.
+
+Hiding is drawn, not faded. `sceneCover.ts` holds outlines that follow the
+plants and rocks of a background picture. The renderers copy those shapes from
+the plate into a cover layer above the subjects, so a subject passes behind
+the real planter, fern or lily pads. The engine uses the same outlines to
+measure how much of a subject is covered, leads it back into view, and never
+ends a scene with a covered subject. The moth and string scenes have no cover.
+
+Low motion slows travel, shows one subject, and is preselected when the
+system asks for reduced motion and the owner has not chosen yet. Behaviour cycles
 are seeded per cycle, so a scene never repeats the same loop exactly. The
 invitation and rest beats switch subjects to their resting behaviour, and the
 finale holds the resting pose. Wing motion is drawn in code: the moth's wing
@@ -394,8 +415,9 @@ refused before either is written, never one committed and the other refused.
 mode. A rejected read or write — including a capacity error, which has its
 own typed kind of error — is reported to the owner by the action that made
 it, and export stays available. If the browser closes the database connection,
-or a newer tab asks to upgrade it, the adapter releases the connection and the
-next operation reopens it. When a write is rejected for
+the adapter releases the connection and the next operation reopens it. If a
+newer tab upgrades the database, the older tab can no longer open it and
+switches to temporary memory until it is reloaded. When a write is rejected for
 capacity, any open observation draft stays open rather than being discarded,
 and a background persistence failure raises an application alert rather than
 failing silently. Existing data that is already over a limit is never
@@ -430,8 +452,9 @@ uses — so a path is never assumed to start from the site root.
 
 Three query-string controls are supported:
 
-- `seed=<positive-integer>` — a positive whole number that makes encounter
-  selection deterministic (the same seed always selects the same encounter).
+- `seed=<positive-integer>` — a positive whole number that fixes how the
+  chosen scene plays: the same scene, revision and seed always play the same
+  way. Without it, the clock supplies the seed.
 - `contrast=enhanced` — starts the enhanced figure-ground (subject-versus-
   background) variant.
 - `renderer=canvas` — keeps the Canvas renderer instead of upgrading to
@@ -470,14 +493,17 @@ Where in the code:
 - [scripts/prepare-pages.mjs](../scripts/prepare-pages.mjs) — writes `404.html` and `.nojekyll`
 - [vite.config.ts](../vite.config.ts) — build configuration
 
-Vite (the project's build tool) emits `.vite/manifest.json` — a generated
-listing of which built files depend on which. Phaser, the optional rendering
-library, remains reachable through a dynamic import, loaded when needed.
+The build stops if a scene's data would freeze or empty the stage, or if a
+picture does not match its recorded checksum. Vite (the project's build tool)
+also writes `licenses.md` with the licence texts of the bundled libraries.
+Phaser, the optional rendering library, remains reachable through a dynamic
+import, loaded when needed.
 
 `npm run build:pages` builds the app with the base path `/catflix/`, copies
 `index.html` to `404.html` so client-side routing still works after a direct
-link or refresh (history fallback), and creates a `.nojekyll` file so GitHub
-Pages serves the build as-is. GitHub Actions builds this artifact for
+link or refresh (history fallback), and creates a `.nojekyll` file. The upload
+step leaves dot files out, so that file never reaches Pages; it only matters
+if `dist/` is published from a branch. GitHub Actions builds this artifact for
 Dependabot-authored pull requests and manual dispatches. The `deploy` job
 downloads the same artifact and publishes it only after a manual dispatch
 on the repository's default branch. Human-authored pull requests and pushes
@@ -524,8 +550,7 @@ boundary that doesn't exist yet, instead of isolating a real one.
   only in memory for the life of the page, and import/export are disabled so
   temporary data can't be mistaken for durable, saved data.
 - **Deterministic.** Always producing the same output from the same input —
-  used here of the encounter engine and, together with a seed, of encounter
-  selection.
+  used here of the encounter engine: a scene and a seed give the same run.
 - **GitHub Pages.** The static-site hosting GitHub provides directly from a
   repository; this project deploys to it at base path `/catflix/`.
 - **Import direction.** The rule for which modules may import which other

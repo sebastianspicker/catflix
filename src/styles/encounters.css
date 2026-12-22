@@ -1,5 +1,4 @@
 .encounter-player { background: #090b10; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100dvh; }
-.encounter-player::after { display: none; }
 .encounter-player .player-topbar { background: #0d1015; grid-template-columns: auto 1fr auto; min-height: 66px; }
 .encounter-player .player-topbar h1 { font-size: clamp(.9rem, 2vw, 1.4rem); text-align: center; }
 .session-context { align-items: center; background: #171b20; border-bottom: 1px solid rgba(243,240,231,.28); color: #f3f0e7; display: flex; flex-wrap: wrap; gap: 10px 24px; min-height: 46px; padding: 8px 24px; position: relative; z-index: 3; }
@@ -7,17 +6,28 @@
 .encounter-player .stage-wrap { min-height: 0; position: relative; }
 .encounter-player .simulation-stage { inset: 0; touch-action: none; }
 .encounter-player[data-playback-mode='tv-passive'] .simulation-stage { pointer-events: none; }
-.owner-rail { align-items: stretch; background: #11151a; border-top: 1px solid rgba(243,240,231,.4); color: #f3f0e7; display: grid; gap: 0; grid-template-columns: minmax(180px, 1.3fr) repeat(4, minmax(140px, 1fr)); min-height: 112px; position: relative; z-index: 4; }
-.owner-rail > button { align-items: center; background: transparent; border: 0; border-left: 1px solid rgba(243,240,231,.3); color: inherit; display: flex; justify-content: center; min-height: 64px; padding: 14px; }
+/* The gaps show the bar's own colour as dividing lines, however the controls wrap. */
+.owner-rail { align-items: stretch; background: #51555a; border-top: 1px solid #51555a; color: #f3f0e7; display: flex; flex-wrap: wrap; gap: 1px; min-height: 112px; position: relative; z-index: 4; }
+.owner-rail > * { background: #11151a; }
+.owner-rail > button { align-items: center; border: 0; color: inherit; display: flex; flex: 1 1 130px; flex-direction: column; gap: 4px; justify-content: center; min-height: 64px; padding: 10px; }
+.owner-rail > button > span { font-size: .8rem; }
+.owner-rail > button[aria-pressed='true'] > span { color: var(--lime); font-weight: 700; }
 .owner-rail > button:hover:not(:disabled), .owner-rail > button:focus-visible { background: var(--lilac); color: var(--ink); }
-.owner-rail > button:disabled { color: rgba(243,240,231,.58); }
-.rail-status { align-content: center; display: grid; gap: 7px; padding: 18px 24px; }
+.owner-rail > button:hover:not(:disabled) > span, .owner-rail > button:focus-visible > span { color: inherit; }
+.owner-rail > button:disabled { color: rgba(243,240,231,.58); cursor: not-allowed; }
+.owner-rail > button:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+.owner-rail > button.pause-control { background: var(--paper); color: var(--ink); flex-direction: row; font-size: 1.15rem; gap: 8px; }
+.owner-rail > button.end-control { background: #b13029; color: white; font-size: 1.15rem; }
+.owner-rail > button.end-control:hover, .owner-rail > button.end-control:focus-visible { background: #89221d; outline-color: white; }
+.rail-status { align-content: center; display: grid; flex: 1.3 1 200px; gap: 7px; padding: 14px 24px; }
 .rail-status strong { font-family: var(--editorial-display); font-size: 1.15rem; text-transform: uppercase; }
-.rail-status span { color: inherit; font-size: .64rem; letter-spacing: .11em; text-transform: uppercase; }
-.owner-rail .contact-reminder { background: #f3f0e7; bottom: calc(100% + 14px); display: grid; left: 18px; max-width: min(820px, calc(100vw - 36px)); padding: 18px; position: absolute; transform: none; width: auto; }
-.owner-rail .contact-reminder > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.owner-rail .contact-reminder button { min-height: 44px; }
-.encounter-setup { max-height: calc(100dvh - 36px); max-width: 1100px; overflow: auto; padding: clamp(22px, 3vw, 36px); width: min(100%, 1100px); }
+.rail-status span { font-size: .75rem; letter-spacing: .04em; }
+/* Covers the bar without changing its height, so the scene above keeps its place. */
+.owner-rail > .contact-reminder { align-content: center; align-items: center; background: #f3f0e7; color: var(--ink); display: flex; flex-wrap: wrap; gap: 8px 20px; inset: 0; justify-content: space-between; overflow: auto; padding: 8px 24px; position: absolute; z-index: 1; }
+.contact-reminder p { font-size: .9rem; line-height: 1.35; margin: 0; }
+.contact-reminder > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.contact-reminder button { background: var(--lime); border: 1.5px solid var(--ink); font-size: .8rem; font-weight: 700; min-height: 44px; padding: 9px 12px; }
+.encounter-setup { --pad: clamp(22px, 3vw, 36px); max-height: calc(100dvh - 36px); max-width: 1100px; overflow: auto; padding: var(--pad); scroll-padding-block: 20px 120px; width: min(100%, 1100px); }
 .mode-choice, .setup-checks { border: 0; border-top: 2px solid var(--ink); display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 22px 0 0; padding: 18px 0 0; }
 .mode-choice legend, .setup-checks legend { font-family: var(--editorial-narrow); font-size: .75rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
 .mode-choice label, .setup-checks label { align-items: center; border: 1.5px solid var(--ink); display: flex; gap: 10px; min-height: 56px; padding: 10px 12px; }
@@ -26,6 +36,10 @@
 .setup-bands, .observation-fields { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 18px 0; }
 .setup-bands label, .observation-fields label { display: grid; font-family: var(--editorial-narrow); font-size: .7rem; font-weight: 800; gap: 6px; letter-spacing: .08em; text-transform: uppercase; }
 .setup-bands select, .observation-fields select, .observation-fields input { background: var(--paper); border: 1.5px solid var(--ink); min-height: 46px; padding: 8px; }
+.setup-form .setup-boundary { margin-top: 16px; }
+.setup-boundary p { margin: 0; }
+.setup-boundary p + p { margin-top: 8px; }
+.setup-boundary a { color: inherit; font-weight: 700; }
 .setup-boundary { background: rgba(198,135,244,.22); font-size: .78rem; line-height: 1.5; padding: 12px; }
 .observation-dialog { max-height: calc(100dvh - 36px); overflow: auto; }
 .observation-dialog .behavior-list { border: 2px solid var(--ink); display: flex; flex-wrap: wrap; gap: 8px; padding: 14px; }
@@ -34,10 +48,6 @@
 .encounter-time { display: grid; gap: 4px; text-align: right; }
 .encounter-time strong { font-size: 1rem; letter-spacing: 0; text-transform: none; }
 .encounter-time small { font-size: .75rem; }
-.owner-rail .pause-control { background: var(--paper); color: var(--ink); font-size: 1.15rem; }
-.owner-rail .end-control { background: #b13029; color: white !important; font-size: 1.15rem !important; }
-.owner-rail .end-control:hover, .owner-rail .end-control:focus-visible { background: #89221d; }
-.owner-rail > button:focus-visible { outline: 3px solid var(--lime); outline-offset: -5px; }
 .encounter-setup h2, .observation-dialog h2 { font-family: var(--editorial-display); font-size: clamp(2rem, 4.5vw, 4.2rem); line-height: 1; }
 .encounter-setup .section-index { padding-right: 42px; }
 .setup-duration { font-size: 1.1rem; margin: 0 0 24px; }
@@ -58,7 +68,8 @@
 .scene-motion-choice label { align-items: center; border: 1px solid var(--ink); display: flex; gap: 10px; min-height: 48px; padding: 10px; }
 .scene-motion-choice label + label { border-left: 0; }
 .setup-form input { accent-color: var(--ink); flex-shrink: 0; height: 18px; width: 18px; }
-.setup-actions { background: var(--paper); border-top: 1px solid var(--ink); flex-wrap: wrap; justify-content: space-between; padding-top: 16px; }
+/* Start and Back stay in view while the dialog scrolls. */
+.setup-actions { background: var(--paper); border-top: 1px solid var(--ink); bottom: calc(-1 * var(--pad)); flex-wrap: wrap; justify-content: space-between; margin-bottom: calc(-1 * var(--pad)); padding-block: 14px 20px; position: sticky; }
 .setup-actions p { font-size: .8rem; }
 .setup-actions .primary-button { font-size: 1.1rem; letter-spacing: 0; padding-inline: 18px; }
 .setup-actions .text-button { font-size: .85rem; letter-spacing: 0; min-height: 48px; }
@@ -73,14 +84,12 @@
 
 @media (max-width: 900px) {
   .encounter-player { grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100dvh; }
-  .owner-rail { grid-template-columns: repeat(2, 1fr); }
-  .rail-status { grid-column: 1 / -1; }
-  .owner-rail > button:nth-of-type(odd) { border-left: 0; }
+  .rail-status { flex-basis: 100%; padding: 10px 16px; }
+  .owner-rail > button { flex-basis: 40%; min-height: 56px; }
+  .owner-rail > .contact-reminder { padding: 8px 16px; }
   .setup-bands, .observation-fields { grid-template-columns: 1fr; }
   .setup-layout { grid-template-columns: 1fr; }
   .setup-preview { display: none; }
-  .setup-actions { bottom: -22px; margin-bottom: -22px; padding-block: 12px 22px; position: sticky; }
-  .setup-actions p { display: none; }
   .setup-duration { margin-bottom: 16px; }
 }
 @media (max-width: 560px) {
@@ -90,14 +99,22 @@
   .encounter-player .player-topbar h1 { text-align: left; }
   .mode-choice, .setup-checks { grid-template-columns: 1fr; }
   .encounter-setup .primary-button { flex: 1; }
-  .setup-actions { gap: 12px; }
+  .encounter-setup { scroll-padding-bottom: 200px; }
+  .setup-actions { gap: 8px 12px; }
+  .setup-actions p { flex-basis: 100%; margin: 0; order: -1; }
   .setup-actions .text-button { width: 100%; }
 }
 @media (max-height: 500px) {
+  .setup-actions { position: static; }
   .encounter-player .player-topbar { min-height: 48px; }
   .encounter-player .session-context, .owner-rail .rail-status { display: none; }
   .encounter-player { grid-template-rows: auto minmax(0, 1fr) auto; }
-  .owner-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: 64px; }
+  .owner-rail { min-height: 56px; }
+  .owner-rail > button { flex-basis: 90px; }
+  .owner-rail > .contact-reminder { flex-wrap: nowrap; padding: 4px 12px; }
+  .contact-reminder p { font-size: .75rem; line-height: 1.25; }
+  .contact-reminder > div { flex-shrink: 0; flex-wrap: nowrap; }
+  .contact-reminder button { padding: 4px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .encounter-player *, .encounter-player *::before, .encounter-player *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }

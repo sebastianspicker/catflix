@@ -48,10 +48,10 @@ when the workflow is manually dispatched on the repository's default branch.
 
 If your change only touches documentation, check that links still work and paths are
 correct, and run `git diff --check` — Git's built-in check for whitespace
-problems in a diff, such as trailing whitespace or a missing final newline.
+problems in a diff, such as trailing whitespace or extra blank lines at the end.
 
-Skip the build unless your change touches the runtime-imported
-research Markdown, or restates a claim whose implementation should be
+Skip the build unless your change touches the research Markdown, which is
+built into the app, or restates a claim whose implementation should be
 rechecked.
 
 ## Rules you must not break (product)

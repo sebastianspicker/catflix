@@ -4,10 +4,9 @@ import type { AssetProvenance, AudioProfile, ContentManifest, ManifestValidation
 type ManifestRecord = Record<string, unknown>;
 type ManifestRule = { error: string; valid(manifest: ManifestRecord): boolean };
 
-const textFields = ["title", "revision", "apparentSizeGuidance", "motionProfile", "occlusion", "supervision", "evidenceEndpoint", "noveltyFamily", "posterUrl"] as const;
+const textFields = ["title", "revision", "occlusion", "supervision", "evidenceEndpoint", "noveltyFamily", "posterUrl"] as const;
 const apparentSpeeds = ["still", "slow", "measured", "variable"] as const;
 const trajectories = ["curved", "direct", "fluttering", "grounded", "authored"] as const;
-const entranceEdges = ["top", "right", "bottom", "left"] as const;
 
 export function validateContentManifest(value: unknown): ManifestValidationResult {
   if (!isObject(value)) return { ok: false, errors: ["Manifest must be an object."] };
@@ -69,7 +68,6 @@ function hasCataloguePresentation(value: unknown): boolean {
     isOneOf(value.theme, ["nature", "inside"] as const),
     isOneOf(value.rhythm, ["flowing", "intermittent", "grounded"] as const),
     isText(value.note),
-    isText(value.refereeLine),
   ].every(Boolean);
 }
 
@@ -78,10 +76,8 @@ function hasVisuals(value: unknown): boolean {
   const optionalRopeValid = value.ropeTextureUrl === undefined || isText(value.ropeTextureUrl, "/assets/");
   return [
     isText(value.backgroundPlateUrl, "/assets/"),
-    isText(value.subjectPoseSheetUrl, "/assets/"),
+    value.subjectPoseSheetUrl === undefined || isText(value.subjectPoseSheetUrl, "/assets/"),
     optionalRopeValid,
-    value.foregroundOcclusion === "renderer-authored",
-    isText(value.alternateTreatment),
   ].every(Boolean);
 }
 
@@ -124,9 +120,7 @@ function hasMotion(value: unknown): boolean {
 
 function hasMotionPath(value: ManifestRecord): boolean {
   return isOneOf(value.apparentSpeed, apparentSpeeds)
-    && isNonEmptyEnumList(value.trajectory, trajectories)
-    && hasEdges(value.entranceEdges)
-    && hasEdges(value.exitEdges);
+    && isNonEmptyEnumList(value.trajectory, trajectories);
 }
 
 function hasMotionTiming(value: ManifestRecord): boolean {
@@ -140,15 +134,11 @@ function hasMotionTiming(value: ManifestRecord): boolean {
 function hasMotionOcclusion(value: unknown): boolean {
   if (!isObject(value)) return false;
   return isOneOf(value.frequency, ["none", "occasional", "recurring"] as const)
-    && isOneOf(value.duration, ["brief", "variable", "sustained"] as const);
+    && isOneOf(value.duration, ["none", "brief", "variable", "sustained"] as const);
 }
 
 function isNonEmptyEnumList<T extends readonly string[]>(value: unknown, allowed: T): boolean {
   return Array.isArray(value) && value.length > 0 && value.every((item) => isOneOf(item, allowed));
-}
-
-function hasEdges(value: unknown): boolean {
-  return isNonEmptyEnumList(value, entranceEdges);
 }
 
 function hasApparentSize(value: unknown): boolean {
@@ -193,7 +183,7 @@ function validateRequiredAssetSources(assets: unknown[], manifest: ManifestRecor
   const visuals = isObject(manifest.visuals) ? manifest.visuals : undefined;
   if (!visuals) return;
   if (!sources.has(visuals.backgroundPlateUrl as string)) errors.push("Background plate must have a provenance record.");
-  if (!sources.has(visuals.subjectPoseSheetUrl as string)) errors.push("Pose sheet must have a provenance record.");
+  if (visuals.subjectPoseSheetUrl !== undefined && !sources.has(visuals.subjectPoseSheetUrl as string)) errors.push("Pose sheet must have a provenance record.");
   if (visuals.ropeTextureUrl !== undefined && !sources.has(visuals.ropeTextureUrl as string)) errors.push("Rope texture must have a provenance record.");
 }
 

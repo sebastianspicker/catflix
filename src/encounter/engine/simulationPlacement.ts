@@ -2,7 +2,7 @@ import type { Point, SceneId } from "../../domain";
 import { clamp } from "./simulationMath";
 
 export function initialPlacement(sceneId: SceneId, xRandom: number, yRandom: number): Point {
-  if (sceneId === "balcony-birds") { const x = .32 + xRandom * .46; return { x, y: clamp(.93 - x * .2 + yRandom * .018, .74, .9) }; }
-  const [x, xSpan, y, ySpan] = sceneId === "koi-pool" ? [.14, .72, .2, .6] : sceneId === "paper-moth" ? [.2, .6, .28, .42] : sceneId === "beetle-under-the-fern" ? [.16, .68, .56, .12] : [.16, .68, .28, .48];
+  if (sceneId === "balcony-birds") { const x = .3 + xRandom * .42; return { x, y: clamp(.89 - x * .2 + yRandom * .018, .72, .83) }; }
+  const [x, xSpan, y, ySpan] = sceneId === "koi-pool" ? [.42, .3, .32, .38] : sceneId === "paper-moth" ? [.24, .52, .3, .36] : sceneId === "beetle-under-the-fern" ? [.3, .4, .54, .12] : [.3, .5, .3, .4];
   return { x: x + xRandom * xSpan, y: y + yRandom * ySpan };
 }

@@ -18,10 +18,10 @@ current record first if you might need it again.
 ## Reporting a vulnerability
 
 Please don't open a public issue for an exploitable vulnerability or a report
-that contains private observation data. This repository has no dedicated security
-contact, so share a minimal report with the repository owner through a trusted
-private channel. If none is available, don't publish the exploit or the private
-data as a workaround.
+that contains private observation data. Report it privately on GitHub instead:
+[open a private report](https://github.com/sebastianspicker/catflix/security/advisories/new),
+or choose **Report a vulnerability** in the repository's **Security** tab. Only
+the maintainers can see it.
 
 Include the affected commit, reproduction steps, impact, and the smallest proof
 of concept that demonstrates the issue.

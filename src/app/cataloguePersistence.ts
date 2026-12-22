@@ -13,12 +13,15 @@ interface CatalogueHydration {
   sceneMotionMode: SceneMotionMode;
 }
 
-const store = createLocalRepository();
+/** The system's "reduce motion" setting decides until the owner chooses a scene motion. */
+export const preferredSceneMotion = (): SceneMotionMode =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'low' : 'standard';
+
+const store = createLocalRepository(preferredSceneMotion);
 // Some browsers abort a download whose object URL is revoked in the same task as the click.
 const exportUrlLifetimeMs = 40_000;
 let catalogueHydration: Promise<CatalogueHydration> | undefined;
 let storedQueue: readonly QueueItem[] = [];
-let storedQueueKey = '';
 let storedSceneMotionMode: SceneMotionMode | undefined;
 let persistenceError = '';
 const persistenceListeners = new Set<(message: string) => void>();
@@ -47,7 +50,6 @@ async function hydrateCatalogue(manifests: readonly ContentManifest[]): Promise<
     store.getSettings(),
   ]);
   storedQueue = savedQueue;
-  storedQueueKey = savedQueue.map((item) => item.sceneId).join();
   storedSceneMotionMode = settings.sceneMotionMode;
   return {
     queue: mergeQueueIds(savedQueue.map((item) => item.sceneId), []),
@@ -57,15 +59,21 @@ async function hydrateCatalogue(manifests: readonly ContentManifest[]): Promise<
   };
 }
 
-// Both also run right after loading. Comparing with the last loaded or written value skips that
-// redundant full-store write without a read, so rapid changes still land in order (last write wins).
+// Both also run right after loading. Comparing with the last loaded or written value skips
+// redundant writes without a read, so rapid changes still land in order (last write wins).
 export function persistQueue(queue: readonly SceneId[]): void {
-  const key = queue.join();
-  if (key === storedQueueKey) return;
-  storedQueueKey = key;
+  const added = queue.filter((id) => !storedQueue.some((item) => item.sceneId === id));
+  const removed = storedQueue.filter((item) => !queue.includes(item.sceneId));
+  if (added.length === 0 && removed.length === 0) return;
   storedQueue = queueRecords(queue, storedQueue);
-  // A failed write must not count as stored, or the same queue is never written again.
-  reportRejectedStorageWrite(store.setQueue(storedQueue), () => { if (storedQueueKey === key) storedQueueKey = '\0'; });
+  const written = storedQueue.filter((item) => added.includes(item.sceneId));
+  const write = store.changeQueue(written, removed.map((item) => item.sceneId));
+  // A failed write must not count as stored, or the same change is never written again.
+  reportRejectedStorageWrite(write, () => {
+    // A scene that was removed and added again since then belongs to a later write.
+    const kept = storedQueue.filter((item) => !written.includes(item));
+    storedQueue = [...kept, ...removed.filter((item) => !kept.some((other) => other.sceneId === item.sceneId))];
+  });
 }
 
 export function persistSceneMotionMode(sceneMotionMode: SceneMotionMode): void {
@@ -124,6 +132,14 @@ export async function prepareLocalImport(file: File) {
   };
 }
 
+export function loadRecordHistory(): Promise<LocalRecordHistory> {
+  return store.listRecordHistory();
+}
+
+export function deleteDamagedLocalRecords(): Promise<LocalRecordHistory> {
+  return store.deleteDamagedRecords();
+}
+
 export function deleteLocalRecord(target: RecordDeletionTarget): Promise<LocalRecordHistory> {
   return store.deleteRecord(target);
 }
@@ -131,7 +147,13 @@ export function deleteLocalRecord(target: RecordDeletionTarget): Promise<LocalRe
 function reportRejectedStorageWrite(operation: Promise<unknown>, onFailure?: () => void): void {
   void operation.catch((error: unknown) => {
     onFailure?.();
-    persistenceError = error instanceof Error ? error.message : 'Local data could not be saved. Keep this tab open and try again.';
+    persistenceError = `Local data was not saved: ${writeFailureMessage(error)}`;
     persistenceListeners.forEach((listener) => { listener(persistenceError); });
   });
+}
+
+// Browsers report a full disk with an empty message, which would show no alert at all.
+function writeFailureMessage(error: unknown): string {
+  if (error instanceof Error && error.name === 'QuotaExceededError') return 'The device storage is full. Free some space, then try again.';
+  return (error instanceof Error && error.message) || 'Keep this tab open and try again.';
 }

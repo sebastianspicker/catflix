@@ -6,7 +6,7 @@ import type { EncounterVisualAssets } from "./canvasRenderer";
 /** Converts authored manifest fields at the browser boundary; renderers never query a catalogue. */
 export const encounterVisualAssets = (manifest: ContentManifest): EncounterVisualAssets => ({
   backgroundUrl: manifest.visuals.backgroundPlateUrl,
-  poseSheetUrl: manifest.visuals.subjectPoseSheetUrl,
+  ...(manifest.visuals.subjectPoseSheetUrl ? { poseSheetUrl: manifest.visuals.subjectPoseSheetUrl } : {}),
   ...(manifest.visuals.ropeTextureUrl ? { ropeTextureUrl: manifest.visuals.ropeTextureUrl } : {}),
 });
 

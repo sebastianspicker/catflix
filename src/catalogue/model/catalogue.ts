@@ -2,6 +2,7 @@ import { sceneIds, type SceneId, type SceneScore } from "../../domain";
 import { compileContentManifest, compileSceneScore } from "./authoredScene";
 import { authoredScenes } from "./authoredScenes";
 import type { ContentManifest } from "./contentManifest";
+import { sceneRuntimeErrors } from "./runtimeValidation";
 import { validateContentManifest } from "./validation";
 
 export type CatalogueThemeFilter = "all" | ContentManifest["catalogue"]["theme"];
@@ -12,10 +13,11 @@ const authoredSceneList = sceneIds.map((id) => authoredScenes[id]);
 const manifests = authoredSceneList.map(compileContentManifest);
 const scoreById = new Map(authoredSceneList.map((scene) => [scene.id, compileSceneScore(scene)] as const));
 
-for (const manifest of manifests) {
-  const result = validateContentManifest(manifest);
-  if (!result.ok) throw new Error(`Invalid content manifest ${manifest.id}: ${result.errors.join(" ")}`);
-}
+sceneIds.forEach((id, index) => {
+  const result = validateContentManifest(manifests[index]);
+  const errors = [...(authoredScenes[id].id === id ? [] : ["The scene is filed under another scene's id."]), ...(result.ok ? [] : result.errors), ...sceneRuntimeErrors(authoredScenes[id])];
+  if (errors.length > 0) throw new Error(`Invalid scene ${id}: ${errors.join(" ")}`);
+});
 
 export function listContentManifests(): readonly ContentManifest[] { return [...manifests]; }
 

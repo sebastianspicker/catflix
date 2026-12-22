@@ -42,7 +42,7 @@ export function createObservation(completed: CompletedSession, draft: Observatio
         sceneMotionMode: completed.plan.sceneMotionMode,
       }
     : {};
-  return { schemaVersion: 2, id: crypto.randomUUID(), sceneId: completed.plan.manifest.id, contentRevision: completed.plan.manifest.revision, variant: completed.plan.variants, ...pairingContext, playbackMode: completed.plan.playbackMode, viewingDistanceBand: completed.plan.setup.viewingDistanceBand, roomLightBand: completed.plan.setup.roomLightBand, soundEnabled: completed.soundEnabled, ...(completed.plan.setup.observedCat ? { observedCat: completed.plan.setup.observedCat } : {}), elapsedMs: completed.elapsedMs, endReason: draft.endReason, acceptedContactTimestamps: completed.touches, vocabulary: draft.vocabulary, ...(draft.safetyEvent ? { safetyEvent: draft.safetyEvent } : {}), physicalPlayHandoff: completed.physicalPlaySuggested && draft.physicalPlayHandoff === 'not-recorded' ? 'offered' : draft.physicalPlayHandoff, rawNote: draft.rawNote, confirmedAt: observedAt };
+  return { schemaVersion: 2, id: crypto.randomUUID(), sceneId: completed.plan.manifest.id, contentRevision: completed.plan.manifest.revision, variant: completed.plan.variants, ...pairingContext, playbackMode: completed.plan.playbackMode, viewingDistanceBand: completed.plan.setup.viewingDistanceBand, roomLightBand: completed.plan.setup.roomLightBand, soundEnabled: completed.soundEnabled, ...(completed.plan.setup.observedCat ? { observedCat: completed.plan.setup.observedCat } : {}), elapsedMs: completed.elapsedMs, endReason: draft.endReason, acceptedContactTimestamps: completed.touches, vocabulary: draft.vocabulary, ...(draft.safetyEvent ? { safetyEvent: draft.safetyEvent } : {}), physicalPlayHandoff: draft.physicalPlayHandoff, rawNote: draft.rawNote, confirmedAt: observedAt };
 }
 
 export function resolvePreparedVariant(variant: VariantSelection, comparison: PendingSession['comparison'], search: string): VariantSelection {
@@ -59,6 +59,7 @@ export function mergeQueueIds(savedIds: readonly SceneId[], currentIds: readonly
 }
 
 export function queueRecords(ids: readonly SceneId[], saved: readonly QueueItem[] = []): QueueItem[] {
-  const now = new Date().toISOString();
-  return ids.map((sceneId) => ({ id: `queue:${sceneId}`, sceneId, variant: defaultSessionVariant, addedAt: saved.find((item) => item.sceneId === sceneId)?.addedAt ?? now }));
+  const now = Date.now();
+  // One millisecond apart, so entries added together keep their order.
+  return ids.map((sceneId, index) => ({ id: `queue:${sceneId}`, sceneId, variant: defaultSessionVariant, addedAt: saved.find((item) => item.sceneId === sceneId)?.addedAt ?? new Date(now + index).toISOString() }));
 }

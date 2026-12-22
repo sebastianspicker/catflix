@@ -19,16 +19,18 @@ receipts.
 
 ![Safety gate](screenshots/safety-gate.png)
 
-Playback stays unavailable until the viewer selects a screen context and confirms
-device stability, protected cables, an open exit, and continuous supervision.
+Playback stays unavailable until the owner confirms that the room is set —
+stable device, protected cables, nothing sharp in reach, a clear exit — and that
+they stay and supervise. The dialog also lists when to stop.
 
 ## Tablet scene
 
 ![Tablet scene](screenshots/tablet-scene.png)
 
-The paused player keeps owner controls outside the scene, starts muted, exposes a
-scene-motion setting, and provides resume and stop. Optional scene sound is
-synthesized locally with Web Audio and starts muted.
+The paused player keeps owner controls outside the scene and provides resume,
+stop, sound, and a low-motion setting. Optional scene sound is synthesized
+locally with Web Audio and starts muted; the quiet background sound has its own
+switch.
 
 ## Mobile catalogue
 

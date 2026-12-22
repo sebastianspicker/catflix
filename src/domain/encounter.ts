@@ -1,7 +1,9 @@
 import type { SceneId, VariantSelection } from "./scene";
 
 export interface Point { x: number; y: number; }
-export type ActorState = "moving" | "paused" | "occluded" | "hidden";
+/** Scenes are painted and simulated in 16:9; every position is a fraction of that picture. */
+export const SCENE_ASPECT = 16 / 9;
+export type ActorState = "moving" | "paused" | "occluded";
 export type AnimationState = "perching" | "hopping" | "flying" | "gliding" | "swimming" | "fluttering" | "landed" | "crawling" | "sheltering" | "dragging" | "resting" | "reappearing";
 export type SceneMotionMode = "standard" | "low";
 export type PlaybackMode = "tablet-touch" | "tv-passive";
@@ -44,6 +46,7 @@ export interface InteractionPolicy {
   restResponse: { durationMs: readonly [number, number]; editorialSafetyCap: true };
   neverEscalate: true;
 }
+export interface OcclusionZone { id: string; outline: readonly Readonly<Point>[]; }
 export interface SceneScore {
   id: SceneId;
   durationMs: number;
@@ -57,7 +60,12 @@ export interface SceneScore {
   encounter: readonly EncounterBeat[];
   audioEventKinds: readonly string[];
   behaviors: readonly SceneBehaviorScore[];
-  occlusionZones: readonly { id: string; minX: number; maxX: number; minY: number; maxY: number }[];
+  /** Half width and half height of the drawn animal, as fractions of its display width. */
+  body: { readonly halfWidth: number; readonly halfHeight: number };
+  /** Scenery in front of the animals, outlined in scene coordinates along its painted edge. */
+  occlusionZones: readonly OcclusionZone[];
+  /** A place without cover, where an animal heads when it has been hidden for too long. */
+  openSpot: Readonly<Point>;
   audioEventMappings: Readonly<Record<string, readonly AnimationState[]>>;
   lowMotionOverride: { actorCount: number; travelScale: number };
 }

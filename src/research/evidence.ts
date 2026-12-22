@@ -76,15 +76,15 @@ export const evidenceThemes: readonly EvidenceTheme[] = [
   {
     id: "sessions",
     title: "Sessions",
-    tldr: "Evidence supports voluntary, supervised viewing, not a universal session duration. Disengagement is a valid outcome.",
+    tldr: "Voluntary, supervised viewing is a precaution, not a tested finding. No study sets a session duration. Disengagement is a valid outcome.",
     confidence: "Provisional",
-    supports: "Short, voluntary, supervised sessions, clip rotation, and stopping rather than automatic replay when a cat leaves.",
+    supports: "Short, voluntary, supervised sessions, the owner picking another scene, never a more intense one, and stopping rather than automatic replay when a cat leaves.",
     doesNotShow: "A safe or optimal viewing dose, or that a fixed duration works for every cat.",
-    longSummary: "The direct shelter television study used three-hour daily exposures, found low average screen attention, and observed attention declining within each three-hour session, with more looking in the first hour than in the second or third. Object-play research similarly shows that responding can decline with repetition and recover when features change, while preference work shows meaningful individual variation. Together these findings support a precautionary structure: keep sessions voluntary and supervised, rotate familiar material, and treat leaving as a valid outcome. They do not supply a household dose or convert attention into preference or welfare.",
+    longSummary: "The direct shelter television study used three-hour daily exposures, found low average screen attention, and observed attention declining within each three-hour session, with more looking in the first hour than in the second or third. Object-play research similarly shows that responding can decline with repetition and recover when features change, while preference work shows meaningful individual variation. Together these findings support a precautionary structure: keep sessions voluntary and supervised, let the owner pick another scene when one is familiar, never make a scene more intense, and treat leaving as a valid outcome. They do not supply a household dose or convert attention into preference or welfare.",
     sources: [
       source("VID-01", "The influence of visual stimulation on the behaviour of cats housed in a rescue shelter", 2008, "10.1016/j.applanim.2007.11.002"),
       source("HUN-05", "Object play in adult domestic cats: the roles of habituation and disinhibition", 2002, "10.1016/S0168-1591(02)00153-3"),
-      source("HUN-07", "Social interaction, food, scent or toys? A formal assessment of domestic pet and shelter cat preferences", 2017, "10.1016/j.beproc.2017.03.016"),
+      source("HUN-07", "Social interaction, food, scent or toys? A formal assessment of domestic pet and shelter cat (Felis silvestris catus) preferences", 2017, "10.1016/j.beproc.2017.03.016"),
     ],
   },
   {

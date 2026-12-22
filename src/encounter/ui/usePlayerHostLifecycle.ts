@@ -22,6 +22,8 @@ interface PlayerHostLifecycleOptions extends Pick<PlayerProps, 'onExit'> {
   setElapsed: Dispatch<SetStateAction<number>>;
   setPhase: Dispatch<SetStateAction<SceneSnapshot['phase']>>;
   setPlaying: Dispatch<SetStateAction<boolean>>;
+  setSound: Dispatch<SetStateAction<boolean>>;
+  setSoundFailed: Dispatch<SetStateAction<boolean>>;
   setShowContactReminder: Dispatch<SetStateAction<boolean>>;
 }
 
@@ -47,7 +49,7 @@ const updatePlayerProgress = (state: PlayerProgressState, elapsedMs: number, pha
 };
 
 export const usePlayerHostLifecycle = (options: PlayerHostLifecycleOptions): void => {
-  const { plan, stageRef, hostRef, elapsedRef, displayedSecondRef, phaseRef, touchesRef, soundRef, sceneMotionMode, sound, setElapsed, setPhase, setPlaying, setShowContactReminder, onExit } = options;
+  const { plan, stageRef, hostRef, elapsedRef, displayedSecondRef, phaseRef, touchesRef, soundRef, sceneMotionMode, sound, setElapsed, setPhase, setPlaying, setSound, setSoundFailed, setShowContactReminder, onExit } = options;
   const { manifest, variants, seed, playbackMode } = plan;
   useEffect(() => { soundRef.current = sound; }, [sound, soundRef]);
   useEffect(() => {
@@ -55,9 +57,9 @@ export const usePlayerHostLifecycle = (options: PlayerHostLifecycleOptions): voi
     if (!container) return;
     const renderer = new URLSearchParams(window.location.search).get('renderer') === 'canvas' ? 'canvas' : 'auto';
     const progressState = { elapsedRef, displayedSecondRef, phaseRef, setElapsed, setPhase };
-    const host = createEncounterRuntime({ container, score: getSceneScore(manifest.id), audio: encounterAudioMetadata(manifest), audioPlayback: audioPlaybackMetadata(manifest), visuals: encounterVisualAssets(manifest), variant: variants, seed, renderer, playbackMode, sceneMotionMode, onProgress: (elapsedMs, _durationMs, phase) => { updatePlayerProgress(progressState, elapsedMs, phase); }, onComplete: () => { onExit({ elapsedMs: elapsedRef.current, complete: true, touchTimestamps: touchesRef.current, soundEnabled: soundRef.current }); }, onTouch: (timestamp) => { touchesRef.current = [...touchesRef.current, timestamp]; }, onReminder: () => { setShowContactReminder(true); }, onVisibilityPause: () => { setPlaying(false); } });
+    const host = createEncounterRuntime({ container, score: getSceneScore(manifest.id), audio: encounterAudioMetadata(manifest), audioPlayback: audioPlaybackMetadata(manifest), visuals: encounterVisualAssets(manifest), variant: variants, seed, renderer, playbackMode, sceneMotionMode, onProgress: (elapsedMs, _durationMs, phase) => { updatePlayerProgress(progressState, elapsedMs, phase); }, onComplete: () => { onExit({ elapsedMs: elapsedRef.current, complete: true, touchTimestamps: touchesRef.current, soundEnabled: soundRef.current }); }, onTouch: (timestamp) => { touchesRef.current = [...touchesRef.current, timestamp]; }, onReminder: () => { setShowContactReminder(true); }, onVisibilityPause: () => { setPlaying(false); }, onSoundStopped: () => { setSound(false); setSoundFailed(true); } });
     hostRef.current = host;
     host.start();
     return () => { host.destroy(); hostRef.current = null; };
-  }, [displayedSecondRef, elapsedRef, hostRef, manifest, onExit, phaseRef, playbackMode, seed, setElapsed, setPhase, setPlaying, setShowContactReminder, soundRef, stageRef, variants]);
+  }, [displayedSecondRef, elapsedRef, hostRef, manifest, onExit, phaseRef, playbackMode, seed, setElapsed, setPhase, setPlaying, setSound, setSoundFailed, setShowContactReminder, soundRef, stageRef, variants]);
 };

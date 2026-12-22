@@ -7,13 +7,16 @@ type MarkdownAstNode = {
   value?: string;
 };
 
-const relativeHrefPrefixes = ['/', './', '../', '#'];
+const relativeHrefPrefixes = ['/', './', '../'];
+// Stands in for the app's own origin; a relative link must still point there after URL parsing.
+const localBase = new URL('https://catflix.invalid/');
 
 export function safeMarkdownHref(href: string): string {
-  // `//host` is protocol-relative, i.e. off-site, so it must pass the protocol check below.
-  if (!href.startsWith('//') && relativeHrefPrefixes.some((prefix) => href.startsWith(prefix))) return href;
+  if (href.startsWith('#')) return href;
 
   try {
+    // `//host`, `/\host` and the like look relative but are off-site.
+    if (relativeHrefPrefixes.some((prefix) => href.startsWith(prefix))) return new URL(href, localBase).origin === localBase.origin ? href : '#';
     return ['http:', 'https:'].includes(new URL(href).protocol) ? href : '#';
   } catch {
     return '#';
@@ -47,7 +50,7 @@ const components: Components = {
   table: ({ children, ...props }) => {
     const tableProps = { ...props };
     delete tableProps.node;
-    return <div className="research-table-wrap"><table {...tableProps}>{children}</table></div>;
+    return <div className="research-table-wrap" role="region" aria-label="Table, scrolls sideways" tabIndex={0}><table {...tableProps}>{children}</table></div>;
   },
 };
 

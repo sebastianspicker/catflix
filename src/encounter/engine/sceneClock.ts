@@ -2,7 +2,13 @@ import { clamp } from "./simulationMath";
 
 export class SeededRandom {
   private state: number;
-  constructor(seed: number) { this.state = seed >>> 0 || 0x9e3779b9; }
+  /** Mixes the seed first, so neighbouring small seeds start far apart. */
+  constructor(seed: number) {
+    let mixed = (seed >>> 0) + 0x9e3779b9;
+    mixed = Math.imul(mixed ^ mixed >>> 16, 0x21f0aaad);
+    mixed = Math.imul(mixed ^ mixed >>> 15, 0x735a2d97);
+    this.state = (mixed ^ mixed >>> 15) >>> 0;
+  }
   next(): number { this.state = (this.state * 1664525 + 1013904223) >>> 0; return this.state / 0x1_0000_0000; }
   signed(): number { return this.next() * 2 - 1; }
 }

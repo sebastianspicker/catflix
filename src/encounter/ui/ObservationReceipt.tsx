@@ -10,6 +10,7 @@ interface ObservationReceiptProps {
   onViewHistory: () => void;
 }
 
+const playHandoffs = { offered: 'Offered', ignored: 'Ignored', 'voluntarily-joined': 'Voluntarily joined', 'not-recorded': 'Not recorded' } as const;
 const endReasons = { completed: 'Completed', 'owner-ended': 'Owner ended', 'cat-left': 'Cat left', 'safety-stop': 'Safety stop' } as const;
 
 export function ObservationReceipt({ observation, sceneTitle, storageStatus, onClose, onViewHistory }: ObservationReceiptProps) {
@@ -26,6 +27,8 @@ export function ObservationReceipt({ observation, sceneTitle, storageStatus, onC
       <div><dt>Scene</dt><dd>{sceneTitle}</dd></div>
       <div><dt>Ending</dt><dd>{endReasons[observation.endReason]} · {elapsed}</dd></div>
       <div><dt>Observed</dt><dd>{observation.vocabulary.length ? observation.vocabulary.join(', ') : 'No behaviors recorded'}</dd></div>
+      <div><dt>Physical play</dt><dd>{playHandoffs[observation.physicalPlayHandoff]}</dd></div>
+      {observation.safetyEvent ? <div><dt>Safety event</dt><dd className="receipt-note">{observation.safetyEvent}</dd></div> : null}
       <div><dt>Your note</dt><dd className="receipt-note">{observation.rawNote || 'No note recorded.'}</dd></div>
       <div><dt>Context</dt><dd>{observation.playbackMode === 'tablet-touch' ? 'Tablet' : 'Television'} · {observation.roomLightBand} light</dd></div>
     </dl>

@@ -20,6 +20,8 @@ export interface EncounterRuntimeOptions {
   onTouch?: (timestamp: number) => void;
   onReminder?: (reminder: NonNullable<SceneSnapshot["reminder"]>) => void;
   onVisibilityPause?: () => void;
+  /** Sound was asked for but cannot play, or the browser stopped it. */
+  onSoundStopped?: () => void;
 }
 
 export interface EncounterRuntime {
@@ -29,6 +31,8 @@ export interface EncounterRuntime {
   stop(): void;
   destroy(): void;
   setSoundEnabled(enabled: boolean): void;
+  /** The quiet background sound of some scenes; heard only while sound is on. */
+  setAmbienceEnabled(enabled: boolean): void;
   setSceneMotionMode(mode: SceneMotionMode): void;
   dismissReminder(): void;
   snapshot(): SceneSnapshot;

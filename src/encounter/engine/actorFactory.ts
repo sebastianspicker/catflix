@@ -1,4 +1,4 @@
-import type { SceneId, SceneActorSnapshot } from "../../domain";
+import type { Point, SceneId, SceneActorSnapshot } from "../../domain";
 import { initialPlacement } from "./simulationPlacement";
 import { normalize } from "./simulationMath";
 
@@ -9,7 +9,6 @@ export interface MutableActor extends SceneActorSnapshot {
   vx: number;
   vy: number;
   pauseUntilMs: number;
-  hiddenUntilMs: number;
   responseUntilMs: number;
   baseScale: number;
   phase: number;
@@ -18,8 +17,13 @@ export interface MutableActor extends SceneActorSnapshot {
   currentSpeed: number;
   propulsion: number;
   posePhase: number;
-  surfaceVx: number;
-  surfaceVy: number;
+  /** Vertical speed of a bird coming down to its perch. */
+  sinkSpeed: number;
+  /** A heading to turn to gradually, set by a contact or by leaving cover. */
+  turnTarget: Point | undefined;
+  turnUntilMs: number;
+  coveredMs: number;
+  leavingCover: boolean;
   turnStartMs: number;
   foldPhase: number;
   landingCycle: number;
@@ -47,8 +51,8 @@ function createActor(sceneId: SceneId, index: number, random: RandomSource): Mut
   return {
     id: `${sceneId}-${index + 1}`, x: placement.x, y: placement.y, vx: direction.x || 1, vy: direction.y, angle: 0, state: "moving", visible: true, scale: baseScale, opacity: 1,
     stretchX: 1, stretchY: 1, facing: direction.x < 0 ? -1 : 1, motionEnergy: 0, animationState: "resting", poseFrame: 0, stateProgress: 0,
-    depth: 2 + placement.y, alpha: 1, scaleX: 1, scaleY: 1, pauseUntilMs: 0, hiddenUntilMs: 0, responseUntilMs: 0, baseScale,
+    depth: 2 + placement.y, alpha: 1, scaleX: 1, scaleY: 1, pauseUntilMs: 0, responseUntilMs: 0, baseScale,
     previous: { x: placement.x, y: placement.y, angle: 0, scale: baseScale },
-    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, posePhase: random.next(), surfaceVx: 0, surfaceVy: 0, turnStartMs: 0, foldPhase: 0, landingCycle: -1, calmUntilMs: 0, behaviorState: "resting", wing: 0,
+    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, posePhase: random.next(), sinkSpeed: 0, turnTarget: undefined, turnUntilMs: 0, coveredMs: 0, leavingCover: false, turnStartMs: 0, foldPhase: 0, landingCycle: -1, calmUntilMs: 0, behaviorState: "resting", wing: 0,
   };
 }

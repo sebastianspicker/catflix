@@ -31,8 +31,9 @@ Evidence that comes directly from cats watching screens is thin: one shelter
 trial plus four other screen or visual-media experiments, out of 60 sources
 in total `[Research review, Executive conclusion]`. That thinness is exactly
 why Catflix is cautious: sessions are short and always optional, sound starts
-off, clips rotate instead of intensifying, and you are asked to watch your
-own cat and stop if something looks wrong, rather than trust a general rule.
+off, you pick another scene yourself while Catflix never makes a scene more
+intense, and you are asked to watch your own cat and stop if something looks
+wrong, rather than trust a general rule.
 
 **What to do with this page:** read "Four words we keep apart" and "What
 Catflix does because of this" for the short version. Read "What the studies
@@ -122,8 +123,8 @@ welfare benefit. To check at home: compare matched straight-line,
 stop-and-start, and relationship-based movement paths for the same cat, and
 note when the cat disengages.
 
-**3. Treat novelty as something that gets used up, and rotate clips instead
-of making them faster or busier.**
+**3. Treat novelty as something that gets used up: the owner picks another
+scene, and Catflix never makes a scene more intense.**
 Evidence: HUN-05 shows response declining with repetition, and VID-01
 shows attention falling over the course of each exposure session; HUN-07 shows preferences vary a lot between individual cats. Confidence:
 **Moderate**. Applies to repeated household sessions using clips that can be
@@ -224,8 +225,9 @@ against the evidence ledger's IDs.
 moderate, conditional design choices, or high-confidence boundaries on what
 may honestly be claimed. That follows a rule set before the review began: a
 *strong* product recommendation would need two independent studies, at least
-one of them an awake behavioral study — a bar none of these ten decisions
-clears on its own `[Research review, Executive decision table]`.
+one of them an awake behavioral study. That is a minimum, not a guarantee:
+citing that much does not by itself make a decision strong `[Research review,
+Executive decision table]`.
 
 ## What the studies show, topic by topic
 
@@ -235,15 +237,17 @@ Behavioral studies show cats can tell colors apart when brightness cues are
 controlled for (COL-01, COL-02, COL-05, COL-07, COL-08). Studies of the
 nervous system (neurophysiology — the study of how nerves and the brain
 work, usually by recording directly from them) show the biological wiring
-that could support that kind of discrimination (COL-03, COL-04, COL-06), but
+that could support that kind of discrimination (COL-04, COL-06), but
 a nerve responding is not an awake choice, and it says nothing about
-enjoyment.
+enjoyment. One of these recording studies (COL-03) found input from only a
+single cone type and suggested that colour discrimination may exist only in
+dim light.
 
 How big, what shape, how far away, how bright, and how much contrast a
 stimulus has all change how well a cat can detect it (COL-05, COL-07,
-SPA-04, SPA-07). That's why Catflix records apparent size from where the cat
-sits (visual angle) and contrast descriptors rather than declaring one hue a
-cat "preference." "Blue and yellow are best for cats" is too simple a claim:
+SPA-04, SPA-07). That's why the curation record below asks for apparent size
+from where the cat sits (visual angle) and for contrast descriptors, rather
+than declaring one hue a cat "preference." "Blue and yellow are best for cats" is too simple a claim:
 whether something is easy to detect depends on the subject, the background,
 the lighting, the device, the distance, and the task together — not on a
 color swatch by itself `[Research review, Visual legibility, not a "best
@@ -266,8 +270,8 @@ the test was run. A study of **two** cats under unusually bright, favorable
 conditions found sharper detail vision (grating acuity — how fine a striped
 pattern a cat can still tell apart from plain gray) than many earlier
 studies (SPA-07), while a separate study (SPA-04) shows contrast sensitivity
-shifting with brightness. Catflix responds by testing on the actual
-supported device and recording apparent object size, rather than promising
+shifting with brightness. The rule that follows is to test on the actual
+device and to note the apparent object size, rather than promising
 a resolution or refresh-rate number detached from real viewing conditions
 `[Research review, Spatial and temporal rendering]`.
 
@@ -294,9 +298,9 @@ Cats hear and can locate a wide range of sounds, with how well they do so
 depending on pitch, sound bandwidth, and where the sound is coming from
 (AUD-01 through AUD-04). Familiar speech can make a cat turn an ear or the
 head (AUD-06, AUD-07), and in one study, music written to match a cat's own
-vocal range and tempo led to more approaching or interacting than ordinary
-human music (AUD-08). Where a cat looks shifts differently for sounds than
-for sights (AUD-05).
+vocal range and tempo led to cats approaching or interacting sooner than with
+ordinary human music (AUD-08). Where a cat looks shifts differently for sounds
+than for sights (AUD-05).
 
 The design choice this supports is sound that's optional, occasional, and
 matched to what's on screen (sound that seems to come from the thing on
@@ -315,16 +319,17 @@ something on screen also should not drift off to the wrong side of the room
 Object play overlaps with hunting behavior, but it isn't simply a response
 to hunger (HUN-01, HUN-04). Repeating the same thing reduces play, and
 changing the stimulus can bring the response back (HUN-05) — this pattern of
-"responding less to something repeated" is called habituation. How much
-cats want to play varies a great deal between individuals (HUN-06, HUN-07),
-and regular physical object play with a cat can change how much wildlife it
-brings home (HUN-08).
+"responding less to something repeated" is called habituation. Individual
+cats differ in how they hunt (HUN-06) and in what they prefer among people,
+food, scent, and toys (HUN-07), and regular physical object play with a cat
+can change how much wildlife it brings home (HUN-08).
 
-These findings support rotating clips (clip families — clips that share a
+These findings support changing to another clip family (clips that share a
 subject, background, motion, and sound, called `novelty_family` in
-Catflix's own records) and optionally moving to physical play. They do
-**not** prove that video without a "catch" at the end frustrates every cat,
-or that adding an on-screen catch gives a cat what a real physical capture
+Catflix's own records) and optionally moving to physical play. In Catflix the
+owner picks another scene; Catflix never makes a scene more intense. They do
+**not** prove that video without a "catch" at the end frustrates every cat, or
+that adding an on-screen catch gives a cat what a real physical capture
 would. A cat repeatedly hitting the screen, searching behind it, being
 unable to settle, or redirecting aggression are signals to stop or
 reconsider a clip at home — not goals to aim for `[Research review, Hunting,
@@ -350,9 +355,12 @@ attention and habituation. It does
 **not** establish that shelter cats — or any cats — preferred the television,
 felt good about it, or benefited from it over time.
 
-The remaining screen studies confirm that cats can respond to moving lights,
+Other screen studies confirm that cats can respond to moving lights,
 random moving dots, apparent motion across a flat surface, and animated
-relationships between objects (VID-02 through VID-05, and MOT-07). Most of
+relationships between objects (VID-02 through VID-04, and MOT-07, which is
+counted under motion). The fifth study in the screen group, VID-05, looked at
+cats and reflective images (mirrors and phone filters) and found little
+evidence that cats understood them. Most of
 these studies use very small or specially selected groups of cats, brief
 exposure, trained responses, food or attention deprivation, invasive
 recording methods, video clips posted online by owners, or measures that
@@ -393,9 +401,10 @@ synthesized sound `[Research review, Playback and safety principles]`.
    during testing limits how much a result can be said to reflect a cat's
    own voluntary preference.
 2. Secure televisions and tablets against tipping, sliding, claw damage,
-   cable access, and falls before playback. This precaution follows
-   screen-directed reaching and striking seen in VID-01, VID-02, and VID-04;
-   no study of device injury sets an exact safety threshold.
+   cable access, and falls before playback. This precaution follows reaching
+   toward a moving target on a screen, trained and rewarded (VID-02), and
+   kittens striking at moving targets (SPA-08); no study of device injury sets
+   an exact safety threshold.
 3. Begin without sound, or at the household's quietest ordinary level.
    Increase only when calm behavior continues; never use ultrasonic content.
    See AUD-01, AUD-02, WEL-05, and WEL-06.
@@ -426,9 +435,9 @@ synthesized sound `[Research review, Playback and safety principles]`.
    voluntary physical play opportunity may follow repeated predatory
    interaction with the screen, but its effect should be observed, not
    assumed. See HUN-01, HUN-04, HUN-05, and HUN-08.
-9. Don't loop a clip forever. Rotating clips is preferable to making the
-   motion, sound, or editing more intense to hold attention. See HUN-05 and
-   VID-01.
+9. Don't loop a clip forever. Pick another scene instead; Catflix never
+   makes the motion, sound, or editing more intense to hold attention. See
+   HUN-05 and VID-01.
 10. Motion and accessibility requirements for the human-facing interface are
     a separate matter from the feline content curation rules above.
 
@@ -577,38 +586,44 @@ measurement, and use a sample of cats larger than just Arri, Ozzy, and Mika
 
 ## For editors: the curation record
 
-Every curated programme or clip carries a stable `content_id`, a `revision`
-number, and the editorial record below. Every field is an observation or a
-measurement about the content and the setting it's meant for — never a
-prediction about how a particular cat will feel `[Research review, Curation
-metadata contract]`.
+The goal is that every curated programme or clip carries a stable
+`content_id`, a `revision` number, and the editorial record below. Every field
+should be an observation or a measurement about the content and the setting
+it's meant for — never a prediction about how a particular cat will feel
+`[Research review, Curation metadata contract]`.
 
-| Field | Required representation | Plain-language explanation | Evidence and rule |
-| --- | --- | --- | --- |
-| `subject_class` | Controlled term plus free-text detail: bird, small mammal, fish, insect, string/object, abstract motion, conspecific, human, mixed, unknown. | What kind of thing is on screen. | HUN-01, HUN-06, VID-01. Never call a class universally preferred. |
-| `apparent_object_size` | Object height/width as percentage of frame; intended viewing-distance band; computed approximate visual-angle band when device size is known. | How big the subject looks from roughly where the cat will sit — its apparent size. | COL-05, COL-07, SPA-07. Never store pixels alone as apparent size. |
-| `luminance_contrast` | Foreground/background relative luminance class: low, medium, high; measurement method or editorial basis; dark-scene flag. | How much the subject stands out from its background in plain brightness. | SPA-04, SPA-07. A class is not a preference claim. |
-| `chromatic_contrast` | Foreground and background color descriptors plus confidence that they remain separable without hue alone. | How much the subject stands out from its background in color, separate from brightness. | COL-01 through COL-08. No universal "cat color" label. |
-| `motion` | Median and peak apparent speed class; trajectory type; intermittency; direction-change rate; entrance/exit edge; acceleration; occlusion frequency and duration. | How the subject moves: how fast, how steadily, and whether it passes behind anything. | MOT-02, MOT-07, VID-01 through VID-03. Do not optimize a single intensity score. |
-| `background_complexity` | Low, medium, high, with edge density or editorial rubric and camouflage/visual-clutter note. | How busy or cluttered the background is. | SPA-03 through SPA-05, VID-03. Keep the method with the value. |
-| `audio_source` | Diegetic subject, ambience, music, human voice, synthetic effect, none, unknown. | Where the sound is supposed to be coming from. | AUD-05 through AUD-08. |
-| `audio_level` | Mastering level relative to programme baseline; quiet-start flag; no absolute safe feline value claimed. | How loud the sound is, relative to Catflix's own baseline — not a claim about a "safe" volume for cats. | AUD-01, WEL-05, WEL-06. Household device volume remains contextual. |
-| `audio_bandwidth` | Measured encoded frequency band and codec; ultrasonic-marketing flag must be false for approved content. | The actual pitch range the audio file contains; approved content is never marketed as ultrasonic. | AUD-01, AUD-02. Audibility is not desirability. |
-| `audio_intermittency` | Continuous, periodic, event-linked, sparse; onset count per minute. | How often sound starts and stops, rather than playing continuously. | AUD-05 through AUD-08. Sudden-onset review required. |
-| `screen_speaker_coherence` | Coherent, ambiguous, intentionally non-diegetic, or incoherent; spatial rationale. | Whether the sound seems to come from the right place relative to what's on screen. | AUD-02 through AUD-05. |
-| `novelty_family` | Reusable family ID for shared subject, background, trajectory, and soundtrack; revision relationship. | The clip family this clip belongs to — clips that share a subject, background, motion, and sound. | HUN-05, VID-01. Enables rotation without claiming boredom. |
-| `expected_habituation` | Unknown, low-evidence, or observed-in-household; never a fixed countdown. | Whether, and how, this clip is expected to get a weaker response with repeat viewing (habituation) — recorded as a category, never a scheduled countdown. | HUN-05, VID-01. Store observation dates. |
-| `session_context` | Intended device class, distance band, light context, quiet-start requirement, voluntary exit, and human presence. | The setting this clip is meant to be watched in. | SPA-01, SPA-04, WEL-01 through WEL-08. |
-| `supervision` | Standard, active, or do-not-play; rationale. | How closely a person should be watching during this clip. | Physical-risk precaution plus WEL evidence. |
-| `welfare_risk_flags` | Flash/judder, loud or startling onset, repeated no-capture loop, screen-edge exit, conspecific distress sound, collision risk, behind-screen search, unknown. | Known reasons this clip might need extra care — a flag, not a diagnosis. | Precautionary; no flag is a diagnosis. |
-| `physical_risk_flags` | Unstable device, reachable cables, breakable screen, sharp stand, tip risk, blocked exit, elevated fall risk. | Physical hazards in the playback setup itself, separate from the video content. | Product safety constraint; verify in each household. |
-| `evidence_confidence` | Direct-moderate, direct-low, supporting, indirect-capacity, or unknown; list evidence IDs and endpoint type. | How strong, and what kind of, evidence backs this record — kept separate for capacity, attention, preference, and welfare. | Keeps capacity, attention, preference, and welfare separate. |
-| `referee_notes` | Separate arrays for Arri, Ozzy, and Mika; date, clip revision, context, observed behavior, and observer. | The dated, descriptive household notes for each of the three cats. | Descriptive household validation only; no aggregate cat score. |
+Catflix does not meet this goal yet. Each scene has an `id` and a `revision`,
+and the last column shows what else exists today. What exists are editorial
+notes, not measurements.
+
+| Field | Required representation | Plain-language explanation | Evidence and rule | Today |
+| --- | --- | --- | --- | --- |
+| `subject_class` | Controlled term plus free-text detail: bird, small mammal, fish, insect, string/object, abstract motion, conspecific, human, mixed, unknown. | What kind of thing is on screen. | HUN-01, HUN-06, VID-01. Never call a class universally preferred. | Partly: `subjectClass` (bird, fish, insect, object), without free-text detail. |
+| `apparent_object_size` | Object height/width as percentage of frame; intended viewing-distance band; computed approximate visual-angle band when device size is known. | How big the subject looks from roughly where the cat will sit — its apparent size. | COL-05, COL-07, SPA-07. Never store pixels alone as apparent size. | Partly: `apparentSize`, an estimated frame-width range; no computed visual angle. |
+| `luminance_contrast` | Foreground/background relative luminance class: low, medium, high; measurement method or editorial basis; dark-scene flag. | How much the subject stands out from its background in plain brightness. | SPA-04, SPA-07. A class is not a preference claim. | Partly: a short `contrast` note; no class or method. |
+| `chromatic_contrast` | Foreground and background color descriptors plus confidence that they remain separable without hue alone. | How much the subject stands out from its background in color, separate from brightness. | COL-01 through COL-08. No universal "cat color" label. | Not yet. |
+| `motion` | Median and peak apparent speed class; trajectory type; intermittency; direction-change rate; entrance/exit edge; acceleration; occlusion frequency and duration. | How the subject moves: how fast, how steadily, and whether it passes behind anything. | MOT-02, MOT-07, VID-01 through VID-03. Do not optimize a single intensity score. | Partly: `motion` and `occlusion`, as broad classes without median and peak speed. |
+| `background_complexity` | Low, medium, high, with edge density or editorial rubric and camouflage/visual-clutter note. | How busy or cluttered the background is. | SPA-03 through SPA-05, VID-03. Keep the method with the value. | Partly: one general note in `encounter`; no rating. |
+| `audio_source` | Diegetic subject, ambience, music, human voice, synthetic effect, none, unknown. | Where the sound is supposed to be coming from. | AUD-05 through AUD-08. | Partly: the scene's sound profile lists its events and any ambience. |
+| `audio_level` | Mastering level relative to programme baseline; quiet-start flag; no absolute safe feline value claimed. | How loud the sound is, relative to Catflix's own baseline — not a claim about a "safe" volume for cats. | AUD-01, WEL-05, WEL-06. Household device volume remains contextual. | Not yet. |
+| `audio_bandwidth` | Measured encoded frequency band and codec; ultrasonic-marketing flag must be false for approved content. | The actual pitch range the audio file contains; approved content is never marketed as ultrasonic. | AUD-01, AUD-02. Audibility is not desirability. | Not yet. |
+| `audio_intermittency` | Continuous, periodic, event-linked, sparse; onset count per minute. | How often sound starts and stops, rather than playing continuously. | AUD-05 through AUD-08. Sudden-onset review required. | Not yet. |
+| `screen_speaker_coherence` | Coherent, ambiguous, intentionally non-diegetic, or incoherent; spatial rationale. | Whether the sound seems to come from the right place relative to what's on screen. | AUD-02 through AUD-05. | Partly: a general note in `encounter`. |
+| `novelty_family` | Reusable family ID for shared subject, background, trajectory, and soundtrack; revision relationship. | The clip family this clip belongs to — clips that share a subject, background, motion, and sound. | HUN-05, VID-01. Lets the owner pick a different family without claiming boredom. | Yes, as a family name: `noveltyFamily`. |
+| `expected_habituation` | Unknown, low-evidence, or observed-in-household; never a fixed countdown. | Whether, and how, this clip is expected to get a weaker response with repeat viewing (habituation) — recorded as a category, never a scheduled countdown. | HUN-05, VID-01. Store observation dates. | Not yet. |
+| `session_context` | Intended device class, distance band, light context, quiet-start requirement, voluntary exit, and human presence. | The setting this clip is meant to be watched in. | SPA-01, SPA-04, WEL-01 through WEL-08. | Partly: intended device and distance in `encounter`. |
+| `supervision` | Standard, active, or do-not-play; rationale. | How closely a person should be watching during this clip. | Physical-risk precaution plus WEL evidence. | Partly: a `supervision` sentence, without levels. |
+| `welfare_risk_flags` | Flash/judder, loud or startling onset, repeated no-capture loop, screen-edge exit, conspecific distress sound, collision risk, behind-screen search, unknown. | Known reasons this clip might need extra care — a flag, not a diagnosis. | Precautionary; no flag is a diagnosis. | Partly: `riskFlags`, which mostly names safeguards. |
+| `physical_risk_flags` | Unstable device, reachable cables, breakable screen, sharp stand, tip risk, blocked exit, elevated fall risk. | Physical hazards in the playback setup itself, separate from the video content. | Product safety constraint; verify in each household. | Not yet. |
+| `evidence_confidence` | Direct-moderate, direct-low, supporting, indirect-capacity, or unknown; list evidence IDs and endpoint type. | How strong, and what kind of, evidence backs this record — kept separate for capacity, attention, preference, and welfare. | Keeps capacity, attention, preference, and welfare separate. | Partly: `evidenceConfidence` (limited or moderate), without evidence IDs. |
+| `referee_notes` | Separate arrays for Arri, Ozzy, and Mika; date, clip revision, context, observed behavior, and observer. | The dated, descriptive household notes for each of the three cats. | Descriptive household validation only; no aggregate cat score. | Partly: notes are saved in the records on the device, not with the scene, and name no observer. |
 
 An approved record must also state `evidence_endpoint`: `capacity`,
 `attention`, `preference`, `welfare`, or a combination, each with its own
 citation. If a rule is supported only by physiology (biological mechanism
-evidence, not behavior), `indirect-capacity` is mandatory.
+evidence, not behavior), `indirect-capacity` is mandatory. Today
+`evidenceEndpoint` holds only a link to a section of this page, so this is not
+met yet.
 
 ## How this review was done
 
@@ -747,11 +762,14 @@ kept exactly as the review reports it `[Research review, Evidence map]`.
 
 ## Sources
 
-The 60 sources below are unchanged from the Research review — same order,
-same numbering, same evidence IDs, same links. The number order follows the
+The 60 sources below follow the Research review — same order,
+same numbering, same evidence IDs, same links. The authors and year of SPA-06
+have since been corrected. The number order follows the
 evidence ledger by subject area. Evidence IDs are included so every product
 rule above can be traced back to a specific study `[Research review,
-Numbered bibliography]`.
+Numbered bibliography]`. Six of them were included in the review, but no
+statement here or in the product rules rests on them: SPA-02, SPA-06, MOT-05,
+MOT-08, HUN-02, and HUN-03.
 
 1. **COL-01.** Sechzer JA; Brown JL (1964). “Color discrimination in the cat.” *Science*. [Stable record](https://doi.org/10.1126/science.144.3617.427)
 2. **COL-02.** Mello NK; Peterson NJ (1964). “Behavioral evidence for color discrimination in cat.” *Journal of Neurophysiology*. [Stable record](https://doi.org/10.1152/jn.1964.27.3.323)
@@ -766,7 +784,7 @@ Numbered bibliography]`.
 11. **SPA-03.** Blake R; Camisa JM (1977). “Temporal aspects of spatial vision in the cat.” *Experimental Brain Research*. [Stable record](https://doi.org/10.1007/BF00235714)
 12. **SPA-04.** Pasternak T; Merigan WH (1981). “The luminance dependence of spatial vision in the cat.” *Vision Research*. [Stable record](https://doi.org/10.1016/0042-6989(81)90240-6)
 13. **SPA-05.** Frishman LJ; Freeman AW; Troy JB; Schweitzer-Tong DE; Enroth-Cugell C (1987). “Spatiotemporal frequency responses of cat retinal ganglion cells.” *Journal of General Physiology*. [Stable record](https://doi.org/10.1085/jgp.89.4.599)
-14. **SPA-06.** Milleret C; Buser P (1988). “Function of the Y optic nerve fibres in the cat: do they contribute to acuity and ability to discriminate fast motion?” *Journal of Physiology*. [Stable record](https://pubmed.ncbi.nlm.nih.gov/3446784/)
+14. **SPA-06.** Burke W; Cottee LJ; Hamilton K; Kerr L; Kyriacou C; Milosavljevic M (1987). “Function of the Y optic nerve fibres in the cat: do they contribute to acuity and ability to discriminate fast motion?” *Journal of Physiology*. [Stable record](https://pubmed.ncbi.nlm.nih.gov/3446784/)
 15. **SPA-07.** Clark DL; Clark RA (2013). “The effects of time, luminance, and high contrast targets: revisiting grating acuity in the domestic cat.” *Experimental Eye Research*. [Stable record](https://doi.org/10.1016/j.exer.2013.08.004)
 16. **SPA-08.** MacNeill K; Myatt A; Duffy KR; Mitchell DE (2021). “Documentation of the development of various visuomotor responses in typically reared kittens and those reared with early selected visual exposure by use of a new procedure.” *Frontiers in Neuroscience*. [Stable record](https://doi.org/10.3389/fnins.2021.781516)
 17. **MOT-01.** Triana E; Pasnak R (1981). “Object permanence in cats and dogs.” *Animal Learning & Behavior*. [Stable record](https://doi.org/10.3758/BF03212035)
@@ -783,7 +801,7 @@ Numbered bibliography]`.
 28. **AUD-04.** Mickey BJ; Middlebrooks JC (2003). “Representation of auditory space by cortical neurons in awake cats.” *Journal of Neuroscience*. [Stable record](https://doi.org/10.1523/JNEUROSCI.23-25-08649.2003)
 29. **AUD-05.** Ruhland JL; Yin TCT; Tollin DJ (2013). “Gaze shifts to auditory and visual stimuli in cats.” *Journal of the Association for Research in Otolaryngology*. [Stable record](https://doi.org/10.1007/s10162-013-0401-4)
 30. **AUD-06.** Saito A; Shinozuka K (2013). “Vocal recognition of owners by domestic cats (Felis catus).” *Animal Cognition*. [Stable record](https://doi.org/10.1007/s10071-013-0620-4)
-31. **AUD-07.** Saito A; Shinozuka K; Ito Y; Hasegawa T (2019). “Domestic cats (Felis catus) discriminate their names from other words.” *Scientific Reports*. [Stable record](https://doi.org/10.1038/s41598-019-40616-4)
+31. **AUD-07.** Saito A; Shinozuka K; Ito Y; Hasegawa T (2019). “Domestic cats (Felis catus) discriminate their names from other words.” *Scientific Reports*. [Stable record](https://doi.org/10.1038/s41598-019-40616-4). [Correction published in 2019](https://doi.org/10.1038/s41598-019-46257-x)
 32. **AUD-08.** Snowdon CT; Teie D; Savage M (2015). “Cats prefer species-appropriate music.” *Applied Animal Behaviour Science*. [Stable record](https://doi.org/10.1016/j.applanim.2015.02.012)
 33. **HUN-01.** Biben M (1979). “Predation and predatory play behaviour of domestic cats.” *Animal Behaviour*. [Stable record](https://doi.org/10.1016/0003-3472(79)90129-5)
 34. **HUN-02.** Martin P; Bateson P (1985). “The ontogeny of locomotor play behaviour in the domestic cat.” *Animal Behaviour*. [Stable record](https://doi.org/10.1016/S0003-3472(85)80073-7)
@@ -846,7 +864,7 @@ Terms are listed once, in the order they matter most to a first-time reader.
 - **Habituation** — responding less to something the more it's repeated.
 - **Novelty family** (`novelty_family` in Catflix's own records) — a clip
   family: a group of clips that share a subject, background, motion, and
-  sound, and can be rotated as a set.
+  sound.
 - **Occlusion** — passing behind something else, out of sight.
 - **Diegetic sound / source-coherent sound** — sound that appears to come
   from the thing shown on screen, rather than from an unrelated source.

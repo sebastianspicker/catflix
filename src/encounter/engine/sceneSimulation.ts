@@ -31,6 +31,8 @@ export const createSceneSimulationEngine = (score: SceneScore, audio: EncounterA
     if (encounter.phase !== lastPhase) { frameEvents.push({ type: "phase-change", phase: encounter.phase, beatId: encounter.id, atMs: elapsedMs }); lastPhase = encounter.phase; }
     const context = { sceneId, score, variants, preferences, elapsedMs, forcedRestUntilMs: contacts.state.forcedRestUntilMs };
     for (const actor of actors) { actor.previous.x = actor.x; actor.previous.y = actor.y; actor.previous.angle = actor.angle; actor.previous.scale = actor.scale; advanceActorForFixedStep(actor, encounter, deltaMs, context); }
+    // Switching to low motion mid-run also leaves only its number of animals on screen.
+    if (isLowMotion(preferences)) actors.forEach((actor, index) => { if (index >= score.lowMotionOverride.actorCount) actor.visible = false; });
     if (shadowActors) {
       const shadowContext = { sceneId, score, variants, preferences, elapsedMs, forcedRestUntilMs: 0 };
       for (const actor of shadowActors) advanceActorForFixedStep(actor, encounter, deltaMs, shadowContext);

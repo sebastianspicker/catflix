@@ -8,7 +8,7 @@ export function DemoTourStopCard({ stop }: { stop: DemoTourStop }) {
         <h2>{stop.title}</h2>
         <p>{stop.caption}</p>
       </div>
-      <img src={stop.image} alt={stop.alt} loading="lazy" decoding="async" />
+      <img src={stop.image} alt={stop.alt} width={stop.width} height={stop.height} loading="lazy" decoding="async" />
     </li>
   );
 }

@@ -4,6 +4,7 @@ import { createSceneAudioPlayer } from "./audio";
 import { createCanvasSimulationRenderer } from "./canvasRenderer";
 import type { EncounterRuntime, EncounterRuntimeOptions } from "./contract";
 import { createPhaserSimulationBootstrap, type PhaserSimulationBootstrap } from "./phaserBootstrap";
+import { scenePoint } from "./renderGeometry";
 import { cancelFrame, clampSimulationDelta, createFallbackCanvas, scheduleFrame } from "./runtimeHelpers";
 
 type Simulation = ReturnType<typeof createSceneSimulationEngine>;
@@ -32,12 +33,16 @@ class EncounterRuntimeController implements EncounterRuntime {
   private lastTime = 0;
   private frameId: number | undefined;
   private soundEnabled = false;
+  private ambienceEnabled = false;
+  private soundRequest = 0;
+  private phaserAllowed: boolean;
 
   constructor(private readonly options: EncounterRuntimeOptions) {
     this.preferences = {
       sceneMotionMode: options.sceneMotionMode ?? "standard",
       playbackMode: options.playbackMode ?? "tablet-touch",
     };
+    this.phaserAllowed = options.renderer !== "canvas";
     this.simulation = createSceneSimulationEngine(options.score, options.audio, options.variant, options.seed, this.preferences);
     this.canvasRenderer = createCanvasSimulationRenderer({
       canvas: this.canvas,
@@ -45,13 +50,13 @@ class EncounterRuntimeController implements EncounterRuntime {
       variant: options.variant,
       visuals: options.visuals,
     });
-    this.audioPlayer = createSceneAudioPlayer(options.audioPlayback);
+    this.audioPlayer = createSceneAudioPlayer(options.audioPlayback, () => { if (!this.paused) this.reportSoundStopped(); });
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     if (this.preferences.playbackMode === "tablet-touch") this.canvas.addEventListener("pointerdown", this.onPointerDown);
   }
 
   start(): void {
-    if (this.running) return;
+    if (this.running || this.destroyed) return;
     this.running = true;
     this.paused = false;
     if (this.phaser) this.phaser.resume();
@@ -59,6 +64,8 @@ class EncounterRuntimeController implements EncounterRuntime {
       this.startFallback();
       this.startPhaserUpgrade();
     }
+    // A scene that finished loading in a hidden tab waits for the owner like any hidden scene.
+    this.onVisibilityChange();
   }
 
   pause(): void {
@@ -73,7 +80,7 @@ class EncounterRuntimeController implements EncounterRuntime {
     if (!this.running || !this.paused || this.simulation.snapshot().complete) return;
     this.paused = false;
     // Resume is an owner click; re-resume a context the browser suspended while hidden or paused.
-    if (this.soundEnabled) void this.audioPlayer.enable();
+    if (this.soundEnabled) this.enableSound();
     if (this.phaser) this.phaser.resume();
     else this.resumeFallbackLoop();
   }
@@ -103,8 +110,26 @@ class EncounterRuntimeController implements EncounterRuntime {
   setSoundEnabled(enabled: boolean): void {
     this.soundEnabled = enabled;
     // Enabling must happen synchronously in this call so iOS/Safari accepts the owner's gesture.
-    if (enabled) void this.audioPlayer.enable();
+    if (enabled) this.enableSound();
     else this.silence();
+  }
+
+  setAmbienceEnabled(enabled: boolean): void {
+    this.ambienceEnabled = enabled;
+  }
+
+  private enableSound(): void {
+    const request = ++this.soundRequest;
+    void this.audioPlayer.enable().then((playing) => {
+      // Only the latest request counts: an earlier one may have timed out while this one succeeds.
+      if (!playing && request === this.soundRequest && this.soundEnabled && !this.destroyed) this.reportSoundStopped();
+    });
+  }
+
+  private reportSoundStopped(): void {
+    this.soundEnabled = false;
+    this.silence();
+    this.options.onSoundStopped?.();
   }
 
   setSceneMotionMode(mode: SceneMotionMode): void {
@@ -129,16 +154,14 @@ class EncounterRuntimeController implements EncounterRuntime {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     const bounds = this.canvas.getBoundingClientRect();
-    this.handleTouch(
-      (event.clientX - bounds.left) / Math.max(bounds.width, 1),
-      (event.clientY - bounds.top) / Math.max(bounds.height, 1),
-    );
+    const point = scenePoint(bounds.width, bounds.height, event.clientX - bounds.left, event.clientY - bounds.top);
+    this.handleTouch(point.x, point.y);
   };
 
   private advance(delta: number): SceneSnapshot {
     const state = this.simulation.advance(clampSimulationDelta(delta));
     this.canvasRenderer.render(state, this.preferences.sceneMotionMode);
-    this.audioPlayer.play(state.soundEvents, this.soundEnabled && !state.complete);
+    this.audioPlayer.play(state.soundEvents, this.soundEnabled && !state.complete, this.ambienceEnabled);
     this.notifyCallbacks(state);
     return state;
   }
@@ -211,6 +234,7 @@ class EncounterRuntimeController implements EncounterRuntime {
       sceneMotionMode: () => this.preferences.sceneMotionMode,
       initialState: () => this.simulation.snapshot(),
       onFrame: this.phaserFrame,
+      onContextLost: this.returnToCanvas,
       signal: abort.signal,
     }).then((loadedPhaser) => {
       this.completePhaserUpgrade(loadedPhaser, abort);
@@ -220,7 +244,7 @@ class EncounterRuntimeController implements EncounterRuntime {
   }
 
   private canStartPhaserUpgrade(): boolean {
-    return this.options.renderer !== "canvas"
+    return this.phaserAllowed
       && this.phaser === undefined
       && this.phaserAbort === undefined
       && !this.destroyed;
@@ -232,11 +256,23 @@ class EncounterRuntimeController implements EncounterRuntime {
       loadedPhaser.destroy();
       return;
     }
+    // Phaser has drawn its first frame by now, so the stage is never empty in between.
     this.phaser = loadedPhaser;
     this.stopFallback();
     this.canvas.remove();
     if (this.paused) this.phaser.pause();
   }
+
+  /** The scene goes on in the Canvas renderer, from the same state, and stays there for this session. */
+  private readonly returnToCanvas = (): void => {
+    if (this.destroyed || !this.phaser) return;
+    this.phaserAllowed = false;
+    this.phaser.destroy();
+    this.phaser = undefined;
+    // The scene is already running, so it does not fade in again.
+    this.canvas.className = "";
+    this.startFallback();
+  };
 
   private silence(): void {
     this.audioPlayer.silence();

@@ -1,7 +1,7 @@
 import { comparisonVariant } from "../domain";
 import type { LocalDataBackend, LocalDataTransaction } from "./indexedDb";
-import { asRecord, cloneValue, hasOnlyKeys, isComparisonRecord, isRecordIdentifier, isRefereeNote, isSessionObservation } from "./records";
-import type { ComparisonRecord, LocalRecordHistory, RecordDeletionTarget, RefereeNote, SessionObservation } from "./types";
+import { asRecord, cloneValue, hasOnlyKeys, isComparisonRecord, isProgressRecord, isQueueItem, isRecordIdentifier, isRefereeNote, isSessionObservation, isStoredProvenance } from "./records";
+import type { ComparisonRecord, LocalRecordHistory, RecordDeletionTarget, SessionObservation } from "./types";
 
 type CuratedObservation = SessionObservation & {
   seed: number;
@@ -9,33 +9,57 @@ type CuratedObservation = SessionObservation & {
   comparisonDimension: "figureGround" | "motion";
 };
 
+const recordValidators = {
+  queue: isQueueItem,
+  progress: isProgressRecord,
+  notes: isRefereeNote,
+  observations: isSessionObservation,
+  comparisons: isComparisonRecord,
+  provenance: isStoredProvenance,
+} as const;
+const recordStores = Object.keys(recordValidators) as (keyof typeof recordValidators)[];
+
 export async function listRecordHistory(backend: LocalDataBackend): Promise<LocalRecordHistory> {
-  const [notes, observations, comparisons] = await Promise.all([
-    backend.values<RefereeNote>("notes"),
-    backend.values<SessionObservation>("observations"),
-    backend.values<ComparisonRecord>("comparisons"),
-  ]);
-  return recordHistory(notes, observations, comparisons);
+  const snapshot = await backend.snapshot(recordStores);
+  return validHistory((store) => snapshot.get(store) ?? []);
+}
+
+export async function deleteDamagedRecords(backend: LocalDataBackend): Promise<LocalRecordHistory> {
+  return backend.transact(recordStores, (transaction) => {
+    const removed: string[] = [];
+    recordStores.forEach((store) => {
+      const values = transaction.values<unknown>(store);
+      transaction.keys(store).forEach((key, index) => {
+        if (recordValidators[store](values[index])) return;
+        transaction.delete(store, key);
+        if (store === "notes" || store === "observations") removed.push(key);
+      });
+    });
+    // A comparison that still pointed at a removed record would make the normal export unimportable.
+    removed.forEach((id) => { unlinkFromComparisons(transaction, id); });
+    return currentRecordValues(transaction);
+  });
 }
 
 export async function saveObservationWithComparison(backend: LocalDataBackend, observation: SessionObservation): Promise<LocalRecordHistory> {
   if (!isSessionObservation(observation)) throw new Error("Invalid session observation.");
-  return backend.transact(["notes", "observations", "comparisons"], (transaction) => {
+  return backend.transact(recordStores, (transaction) => {
     const records = currentRecordValues(transaction);
     if (records.observations.some((stored) => stored.id === observation.id)) throw new Error("A session observation cannot overwrite an existing record.");
     const current = cloneValue(observation);
     const compatible = findOldestCompatibleIncompleteComparison(current, records.observations, records.comparisons);
     transaction.put("observations", current);
-    return saveComparedObservation(transaction, records, current, compatible);
+    const comparison = compatible ? attachObservation(compatible, current) : incompleteComparisonFor(current);
+    if (comparison) transaction.put("comparisons", comparison);
+    return currentRecordValues(transaction);
   });
 }
 
 export async function deleteRecord(backend: LocalDataBackend, target: RecordDeletionTarget): Promise<LocalRecordHistory> {
   if (!isRecordDeletionTarget(target)) throw new Error("Invalid local record deletion target.");
-  return backend.transact(["notes", "observations", "comparisons"], (transaction) => {
-    const records = currentRecordValues(transaction);
-    if (target.kind === "comparison") return deleteComparison(transaction, records, target.id);
-    return deleteLinkedRecord(transaction, records, target);
+  return backend.transact(recordStores, (transaction) => {
+    deleteStoredRecord(transaction, target);
+    return currentRecordValues(transaction);
   });
 }
 
@@ -47,52 +71,32 @@ export function sameVariant(left: SessionObservation["variant"], right: SessionO
 }
 
 function currentRecordValues(transaction: LocalDataTransaction): LocalRecordHistory {
-  return {
-    notes: transaction.values<RefereeNote>("notes").filter(isRefereeNote),
-    observations: transaction.values<SessionObservation>("observations").filter(isSessionObservation),
-    comparisons: transaction.values<ComparisonRecord>("comparisons").filter(isComparisonRecord),
-  };
+  return validHistory((store) => transaction.values<unknown>(store));
 }
 
-function saveComparedObservation(transaction: LocalDataTransaction, records: LocalRecordHistory, observation: SessionObservation, compatible: ComparisonRecord | undefined): LocalRecordHistory {
-  if (compatible) return completeComparison(transaction, records, observation, compatible);
-  const incomplete = incompleteComparisonFor(observation);
-  if (!incomplete) return recordHistory(records.notes, [...records.observations, observation], records.comparisons);
-  transaction.put("comparisons", incomplete);
-  return recordHistory(records.notes, [...records.observations, observation], [...records.comparisons, incomplete]);
+// Only notes, observations and comparisons are listed; the damaged count covers every record store.
+function validHistory(stored: (store: keyof typeof recordValidators) => readonly unknown[]): LocalRecordHistory {
+  const damaged = recordStores.reduce((count, store) => count + stored(store).filter((record) => !recordValidators[store](record)).length, 0);
+  return { notes: stored("notes").filter(isRefereeNote), observations: stored("observations").filter(isSessionObservation), comparisons: stored("comparisons").filter(isComparisonRecord), damaged };
 }
 
-function completeComparison(transaction: LocalDataTransaction, records: LocalRecordHistory, observation: SessionObservation, compatible: ComparisonRecord): LocalRecordHistory {
-  const completed = attachObservation(compatible, observation);
-  transaction.put("comparisons", completed);
-  return recordHistory(records.notes, [...records.observations, observation], records.comparisons.map((comparison) => comparison.id === completed.id ? completed : comparison));
+// Looks up the stored record, not the validated list, so a damaged record can still be deleted by its id.
+function deleteStoredRecord(transaction: LocalDataTransaction, target: RecordDeletionTarget): void {
+  const store = target.kind === "note" ? "notes" : target.kind === "observation" ? "observations" : "comparisons";
+  if (!transaction.values(store).some((record) => asRecord(record)?.id === target.id)) throw new Error(`The local ${target.kind} to delete does not exist.`);
+  transaction.delete(store, target.id);
+  if (target.kind !== "comparison") unlinkFromComparisons(transaction, target.id);
 }
 
-function deleteComparison(transaction: LocalDataTransaction, records: LocalRecordHistory, id: string): LocalRecordHistory {
-  if (!records.comparisons.some((comparison) => comparison.id === id)) throw new Error("The local comparison to delete does not exist.");
-  transaction.delete("comparisons", id);
-  return recordHistory(records.notes, records.observations, records.comparisons.filter((comparison) => comparison.id !== id));
-}
-
-function deleteLinkedRecord(transaction: LocalDataTransaction, records: LocalRecordHistory, target: Exclude<RecordDeletionTarget, { kind: "comparison" }>): LocalRecordHistory {
-  const collection = target.kind === "note" ? records.notes : records.observations;
-  if (!collection.some((record) => record.id === target.id)) throw new Error(`The local ${target.kind} to delete does not exist.`);
-  const comparisons = records.comparisons.map((comparison) => unlinkRecord(comparison, target.id));
-  transaction.delete(target.kind === "note" ? "notes" : "observations", target.id);
-  comparisons.forEach((comparison, index) => {
-    if (comparison !== records.comparisons[index]) transaction.put("comparisons", comparison);
+function unlinkFromComparisons(transaction: LocalDataTransaction, recordId: string): void {
+  currentRecordValues(transaction).comparisons.forEach((comparison) => {
+    const unlinked = unlinkRecord(comparison, recordId);
+    if (unlinked !== comparison) transaction.put("comparisons", unlinked);
   });
-  return target.kind === "note"
-    ? recordHistory(records.notes.filter((note) => note.id !== target.id), records.observations, comparisons)
-    : recordHistory(records.notes, records.observations.filter((observation) => observation.id !== target.id), comparisons);
-}
-
-function recordHistory(notes: readonly RefereeNote[], observations: readonly SessionObservation[], comparisons: readonly ComparisonRecord[]): LocalRecordHistory {
-  return { notes: notes.map(cloneValue), observations: observations.map(cloneValue), comparisons: comparisons.map(cloneValue) };
 }
 
 function findOldestCompatibleIncompleteComparison(current: SessionObservation, observations: readonly SessionObservation[], comparisons: readonly ComparisonRecord[]): ComparisonRecord | undefined {
-  if (!isEligibleCuratedObservation(current)) return undefined;
+  if (!isPairableObservation(current)) return undefined;
   const observationsById = new Map(observations.map((observation) => [observation.id, observation]));
   return comparisons
     .filter((comparison) => isCompatibleIncompleteComparison(comparison, current, observationsById))
@@ -128,7 +132,7 @@ function compatibleComparisonSides(comparison: ComparisonRecord & { changedDimen
 }
 
 function incompleteComparisonFor(observation: SessionObservation): ComparisonRecord | undefined {
-  if (!isEligibleCuratedObservation(observation)) return undefined;
+  if (!isPairableObservation(observation)) return undefined;
   const variants = canonicalVariants(observation.comparisonDimension);
   if (!variants) return undefined;
   const first = comparisonRunFor(observation, variants.first);
@@ -149,6 +153,11 @@ function attachObservation(comparison: ComparisonRecord, observation: SessionObs
 
 function isEligibleCuratedObservation(observation: SessionObservation): observation is CuratedObservation {
   return observation.seed !== undefined && observation.encounterScore !== undefined && observation.comparisonDimension !== undefined;
+}
+
+// Without a recorded cat nothing shows that both runs were watched by the same one.
+function isPairableObservation(observation: SessionObservation): observation is CuratedObservation {
+  return observation.observedCat !== undefined && isEligibleCuratedObservation(observation);
 }
 
 function hasCurrentCuratedObservation(observation: SessionObservation | undefined, dimension: "figureGround" | "motion", run: ComparisonRecord["first"]): boolean {

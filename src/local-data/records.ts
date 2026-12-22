@@ -10,12 +10,13 @@ const comparisonDimensions = ["figureGround", "motion", "sound", "novelty"] as c
 const provenanceKeys = ["assetId", "creator", "source", "license", "derivativeHistory", "checksum", "masteringFormat", "contentRevision", "savedAt"] as const;
 const refereeNoteKeys = ["id", "cat", "sceneId", "contentRevision", "createdAt", "rawNote", "vocabulary", "touchTimestamps"] as const;
 
-export function normalizeSettings(value: unknown): DeviceSettings {
+/** `motionWithoutChoice` applies as long as the owner has not chosen a scene motion on this device. */
+export function normalizeSettings(value: unknown, motionWithoutChoice = defaultSettings.sceneMotionMode): DeviceSettings {
   const settings = asRecord(value) ?? {};
   return {
     soundEnabled: typeof settings.soundEnabled === "boolean" ? settings.soundEnabled : defaultSettings.soundEnabled,
     reducedMotion: typeof settings.reducedMotion === "boolean" ? settings.reducedMotion : defaultSettings.reducedMotion,
-    sceneMotionMode: settings.sceneMotionMode === "low" ? "low" : "standard",
+    sceneMotionMode: settings.sceneMotionMode === "low" || settings.sceneMotionMode === "standard" ? settings.sceneMotionMode : motionWithoutChoice,
     ...(isTimestamp(settings.safetyAcknowledgedAt) ? { safetyAcknowledgedAt: settings.safetyAcknowledgedAt } : {}),
   };
 }

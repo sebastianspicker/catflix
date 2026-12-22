@@ -3,6 +3,7 @@ import type { PlaybackMode, SceneId, SceneMotionMode, VariantSelection } from ".
 
 export type { SceneMotionMode } from "../domain";
 export interface StorageStatus { mode: "persistent" | "degraded"; message?: string; }
+/** Only sceneMotionMode is used today; the other fields stay because exports and stored records contain them. */
 export interface DeviceSettings { soundEnabled: boolean; reducedMotion: boolean; sceneMotionMode: SceneMotionMode; safetyAcknowledgedAt?: string; }
 export interface QueueItem { id: string; sceneId: SceneId; variant: VariantSelection; addedAt: string; }
 export interface ProgressRecord { sceneId: SceneId; revision: string; elapsedMs: number; durationMs: number; updatedAt: string; }
@@ -27,6 +28,7 @@ export interface SessionObservation {
   playbackMode: PlaybackMode;
   viewingDistanceBand: "near-screen" | "room-display";
   roomLightBand: "dim" | "moderate" | "bright";
+  /** Where the sound switch stood when the session ended, not whether sound was ever heard. */
   soundEnabled: boolean;
   observedCat?: "Arri" | "Ozzy" | "Mika";
   elapsedMs: number;
@@ -48,6 +50,8 @@ export interface LocalRecordHistory {
   observations: readonly SessionObservation[];
   notes: readonly RefereeNote[];
   comparisons: readonly ComparisonRecord[];
+  /** Stored records that fail validation and are therefore not listed. */
+  damaged: number;
 }
 
 export type RecordDeletionTarget = { kind: "note" | "observation" | "comparison"; id: string };

@@ -18,18 +18,22 @@ interface CatalogueWorkflowState {
   queueOpen: boolean; curatorOpen: boolean; dataOpen: boolean; refereesOpen: boolean;
   evidenceOpen: EvidenceThemeId | null; recordHistory: LocalRecordHistory;
   sceneMotionMode: SceneMotionMode; storageStatus: StorageStatus;
-  hydration: 'pending' | 'complete'; queueChangedDuringHydration: boolean; sceneMotionChangedDuringHydration: boolean;
+  hydration: 'pending' | 'complete' | 'failed'; queueChangedDuringHydration: boolean; sceneMotionChangedDuringHydration: boolean;
   progressChangedDuringHydration: boolean; recordHistoryChangedDuringHydration: boolean;
+  /** The record history in memory came from the store; a failed first load can be followed by a good one. */
+  recordHistoryLoaded: boolean;
 }
 
 type CatalogueWorkflowAction =
   | { type: 'hydrate'; queue: CatalogueWorkflowState['queue']; progress: CatalogueWorkflowState['progress']; recordHistory: LocalRecordHistory; sceneMotionMode: SceneMotionMode }
+  | { type: 'hydration-failed' }
   | { type: 'set-filter'; filter: 'theme'; value: CatalogueThemeFilter }
   | { type: 'set-filter'; filter: 'subject'; value: CatalogueSubjectFilter }
   | { type: 'set-filter'; filter: 'rhythm'; value: CatalogueRhythmFilter }
   | { type: 'set-queue'; queue: CatalogueWorkflowState['queue'] }
   | { type: 'prepare'; pending: PendingSession }
   | { type: 'cancel-preparing' }
+  | { type: 'abandon' }
   | { type: 'start'; playbackMode: SessionPlan['playbackMode']; setup: SetupContext }
   | { type: 'finish'; result: SessionResult }
   | { type: 'clear-completed' }
@@ -41,14 +45,14 @@ type CatalogueWorkflowAction =
   | { type: 'set-storage-status'; storageStatus: StorageStatus }
   | { type: 'set-record-history'; recordHistory: LocalRecordHistory };
 
-export const initialCatalogueWorkflowState = (storageStatus: StorageStatus): CatalogueWorkflowState => ({
+export const initialCatalogueWorkflowState = ({ storageStatus, sceneMotionMode }: Pick<CatalogueWorkflowState, 'storageStatus' | 'sceneMotionMode'>): CatalogueWorkflowState => ({
   theme: 'all', subject: 'all', rhythm: 'all', queue: [], progress: {}, pending: null, active: null, completed: null, savedObservation: null,
-  queueOpen: false, curatorOpen: false, dataOpen: false, refereesOpen: false, evidenceOpen: null, recordHistory: { notes: [], observations: [], comparisons: [] }, sceneMotionMode: 'standard', storageStatus,
+  queueOpen: false, curatorOpen: false, dataOpen: false, refereesOpen: false, evidenceOpen: null, recordHistory: { notes: [], observations: [], comparisons: [], damaged: 0 }, sceneMotionMode, storageStatus,
   hydration: 'pending', queueChangedDuringHydration: false, sceneMotionChangedDuringHydration: false,
-  progressChangedDuringHydration: false, recordHistoryChangedDuringHydration: false,
+  progressChangedDuringHydration: false, recordHistoryChangedDuringHydration: false, recordHistoryLoaded: false,
 });
 
-type SessionWorkflowAction = Extract<CatalogueWorkflowAction, { type: 'hydrate' | 'set-queue' | 'prepare' | 'cancel-preparing' | 'start' | 'finish' | 'clear-completed' | 'observation-saved' | 'close-receipt' }>;
+type SessionWorkflowAction = Extract<CatalogueWorkflowAction, { type: 'hydrate' | 'set-queue' | 'prepare' | 'cancel-preparing' | 'abandon' | 'start' | 'finish' | 'clear-completed' | 'observation-saved' | 'close-receipt' }>;
 type PresentationWorkflowAction = Exclude<CatalogueWorkflowAction, SessionWorkflowAction>;
 
 export function catalogueWorkflowReducer(state: CatalogueWorkflowState, action: CatalogueWorkflowAction): CatalogueWorkflowState {
@@ -57,7 +61,7 @@ export function catalogueWorkflowReducer(state: CatalogueWorkflowState, action: 
 
 function isSessionWorkflowAction(action: CatalogueWorkflowAction): action is SessionWorkflowAction {
   switch (action.type) {
-    case 'hydrate': case 'set-queue': case 'prepare': case 'cancel-preparing': case 'start': case 'finish': case 'clear-completed': case 'observation-saved': case 'close-receipt': return true;
+    case 'hydrate': case 'set-queue': case 'prepare': case 'cancel-preparing': case 'abandon': case 'start': case 'finish': case 'clear-completed': case 'observation-saved': case 'close-receipt': return true;
     default: return false;
   }
 }
@@ -68,6 +72,8 @@ function reduceSessionWorkflow(state: CatalogueWorkflowState, action: SessionWor
     case 'set-queue': return setQueue(state, action.queue);
     case 'prepare': return { ...state, pending: action.pending };
     case 'cancel-preparing': return { ...state, pending: null };
+    // The scene never appeared, so there is nothing to observe or record.
+    case 'abandon': return { ...state, active: null };
     case 'start': return startPendingSession(state, action);
     case 'finish': return finishActiveSession(state, action);
     case 'clear-completed': return { ...state, completed: null };
@@ -78,6 +84,7 @@ function reduceSessionWorkflow(state: CatalogueWorkflowState, action: SessionWor
 
 function reducePresentationWorkflow(state: CatalogueWorkflowState, action: PresentationWorkflowAction): CatalogueWorkflowState {
   switch (action.type) {
+    case 'hydration-failed': return { ...state, hydration: 'failed' };
     case 'set-filter': return setFilter(state, action);
     case 'set-panel': return { ...state, [action.panel]: action.open };
     case 'set-evidence': return { ...state, evidenceOpen: action.evidenceOpen };
@@ -86,6 +93,7 @@ function reducePresentationWorkflow(state: CatalogueWorkflowState, action: Prese
     case 'set-record-history': return {
       ...state,
       recordHistory: action.recordHistory,
+      recordHistoryLoaded: true,
       recordHistoryChangedDuringHydration: state.hydration === 'pending' || state.recordHistoryChangedDuringHydration,
     };
   }
@@ -98,7 +106,7 @@ function hydrateWorkflow(state: CatalogueWorkflowState, action: Extract<Catalogu
     progress: state.progressChangedDuringHydration ? { ...action.progress, ...state.progress } : action.progress,
     recordHistory: state.recordHistoryChangedDuringHydration ? state.recordHistory : action.recordHistory,
     sceneMotionMode: state.sceneMotionChangedDuringHydration ? state.sceneMotionMode : action.sceneMotionMode,
-    hydration: 'complete', queueChangedDuringHydration: false, sceneMotionChangedDuringHydration: false,
+    hydration: 'complete', recordHistoryLoaded: true, queueChangedDuringHydration: false, sceneMotionChangedDuringHydration: false,
     progressChangedDuringHydration: false, recordHistoryChangedDuringHydration: false,
   };
 }
@@ -132,7 +140,7 @@ function finishActiveSession(state: CatalogueWorkflowState, action: Extract<Cata
 
 function saveObservationReceipt(state: CatalogueWorkflowState, action: Extract<CatalogueWorkflowAction, { type: 'observation-saved' }>): CatalogueWorkflowState {
   return {
-    ...state, completed: null, savedObservation: action.observation, recordHistory: action.recordHistory,
+    ...state, completed: null, savedObservation: action.observation, recordHistory: action.recordHistory, recordHistoryLoaded: true,
     recordHistoryChangedDuringHydration: state.hydration === 'pending' || state.recordHistoryChangedDuringHydration,
   };
 }

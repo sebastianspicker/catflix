@@ -132,7 +132,7 @@ they reach the player.
    background complexity, audio, **clip family** (which clips share a
    subject, background, motion, and sound — the source term is *novelty
    family*), session context, risk flags, and evidence confidence. Why: the
-   complete field list is set out as a normative contract in the research
+   complete field list is set out as a goal in the research
    review, and it is what makes later rules checkable. (`COL-05`, `COL-07`,
    `SPA-04`, `SPA-07`, `MOT-07`, `VID-01`)
 2. **Choose legible scenes, not a "best" formula.** Do: prefer clear
@@ -149,12 +149,13 @@ they reach the player.
    from, and occlusion separately. Why: motion is a set of properties a
    curator can compare, not a dial to turn up. (`MOT-02`, `MOT-07`, `VID-01`
    through `VID-04`)
-4. **Rotate clips instead of intensifying them.** Do: rotate clip families
-   after a cat has seen them repeatedly. Don't escalate speed, sound, cut
-   rate, or background density to win attention back. Why: this follows the
+4. **Change the scene instead of intensifying it.** Do: let the owner pick
+   another scene after a cat has seen one repeatedly; Catflix never makes a
+   scene more intense. Don't escalate speed, sound, cut rate, or background
+   density to win attention back. Why: this follows the
    evidence that response to a repeated stimulus declines over time
-   (**habituation**) and that individual cats vary in what holds their
-   interest. (`HUN-05`, `VID-01`)
+   (**habituation**) (`HUN-05`, `VID-01`) and that individual cats vary in
+   what holds their interest (`HUN-07`).
 5. **Keep evidence confidence and its type visible to editors.** Do: label
    what kind of evidence backs each claim — physiology supports *capacity*
    claims, orientation supports *attention* claims, a voluntary choice
@@ -206,7 +207,9 @@ streamed from anywhere. The rules below govern that synthesized sound.
    (`AUD-01`, `WEL-05`, `WEL-06`)
 2. **Prefer sound that matches what's on screen.** Do: use intermittent
    sound that seems to come from the thing being shown (**source-coherent**
-   or **diegetic** sound) rather than continuous background noise. Do:
+   or **diegetic** sound) rather than continuous background noise. A quiet
+   continuous background sound is allowed only behind its own switch, which
+   starts off in every session. Do:
    record whether each sound is diegetic, ambient, musical, vocal,
    synthetic, or unknown, and whether the apparent on-screen source matches
    where the sound plays from. (`AUD-02` through `AUD-08`)
@@ -252,9 +255,10 @@ A *session* is one supervised viewing encounter.
    television or tablet, protected cables, no sharp or breakable point the
    cat could strike, no risk of the device tipping or sliding, and a clear,
    unobstructed exit — before playback starts. Why this is **precautionary**:
-   cats can make screen-directed reaches and strikes, and the evidence
-   ledger contains no study of device-related injury to calibrate against.
-   (`VID-01`, `VID-02`, `VID-04`)
+   cats have been trained with rewards to reach toward a moving target on a
+   screen, kittens strike at moving targets, and the evidence ledger contains
+   no study of device-related injury to calibrate against. (`VID-02`,
+   `SPA-08`)
 2. **Stop immediately on any warning sign.** Do: stop right away after a
    collision with the screen, repeated hard screen strikes, marked startle,
    freezing, hiding, distressed vocalization, redirected aggression toward
@@ -290,8 +294,8 @@ Accessibility]
 
 ## Limits of these rules
 
-No rule in this document is labeled "strong" in the research review, because
-none of the underlying evidence reaches that bar there. The strongest rules
+No rule in this document is labeled "strong" in the research review: none was
+checked in full against the bar it sets for that label. The strongest rules
 here are either **high-confidence limits on what may be claimed** (for
 example, that attention is not preference) or **moderate-confidence,
 conditional design choices** (for example, preferring legible motion). Many
@@ -310,8 +314,8 @@ review](docs/research/feline-perception.md).
   approaching something. Observable, but not proof of enjoyment.
 - **Cadence errors / judder** — uneven, stuttering motion during playback.
 - **Clip family** (source term: *novelty family*) — a group of clips that
-  share a subject, background, motion, and sound, so they can be rotated as
-  a set.
+  share a subject, background, motion, and sound, so that a rotation can
+  avoid showing near-identical clips in a row.
 - **Diegetic / source-coherent sound** — sound that seems to come from the
   thing shown on screen, rather than from an unrelated background track.
 - **Evidence ID** — a short label (for example `VID-01`) identifying one

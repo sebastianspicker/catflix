@@ -67,7 +67,6 @@ export function assertMutationCapacity(current: CatflixDataExport, next: Catflix
   const currentOverLimit = exceedsCapacity(currentUsage);
   if (currentOverLimit && addsRecord) throw new LocalDataCapacityError("Local data is already over its supported capacity. Export a recovery copy, then delete records before adding more.");
   if (currentOverLimit && nextUsage.bytes > currentUsage.bytes) throw new LocalDataCapacityError();
-  if (currentOverLimit && countKeys.some((key) => nextUsage.counts[key] > currentUsage.counts[key])) throw new LocalDataCapacityError();
   if (nextUsage.bytes > Math.max(maximumBackupBytes, currentUsage.bytes)) throw new LocalDataCapacityError();
   const countGrewPastAdmission = countKeys.some((key) => nextUsage.counts[key] > Math.max(localDataRecordLimits[key], currentUsage.counts[key]));
   if (countGrewPastAdmission) throw new LocalDataCapacityError();

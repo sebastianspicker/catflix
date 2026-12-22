@@ -8,6 +8,7 @@ import './styles/encounters.css';
 import './styles/owner-records.css';
 import './styles/demo.css';
 import { routePathname } from './paths';
+import { LoadBoundary, LoadFailure } from './ui/LoadBoundary';
 
 const ResearchPage = lazy(() => import('./research/ResearchPage').then((module) => ({ default: module.ResearchPage })));
 const DemoPage = lazy(() => import('./demo/DemoPage').then((module) => ({ default: module.DemoPage })));
@@ -25,9 +26,9 @@ if (!rootElement) throw new Error('Catflix requires a root element.');
 createRoot(rootElement).render(
   <StrictMode>
     {isResearchRoute
-      ? <Suspense fallback={<main className="research-loading" role="status">Opening the research record…</main>}><ResearchPage /></Suspense>
+      ? <LoadBoundary fallback={<LoadFailure title="The research page could not load" />}><Suspense fallback={<main className="research-loading" role="status">Opening the research record…</main>}><ResearchPage /></Suspense></LoadBoundary>
       : isDemoRoute
-        ? <Suspense fallback={<main className="research-loading" role="status">Opening the screenshot tour…</main>}><DemoPage /></Suspense>
+        ? <LoadBoundary fallback={<LoadFailure title="The screenshot tour could not load" />}><Suspense fallback={<main className="research-loading" role="status">Opening the screenshot tour…</main>}><DemoPage /></Suspense></LoadBoundary>
         : <App />}
   </StrictMode>,
 );

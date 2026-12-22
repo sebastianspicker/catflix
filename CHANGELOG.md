@@ -23,8 +23,36 @@ versioning once a release is tagged.
   reports can name the build they were made against
 - Known issues for alpha testers, linked from the README and the bug form
 
+- Damaged records are counted in "Your records" and can be deleted there
+- A download of all stored records when "Your records" cannot open
+- A switch for the quiet background sound, separate from scene sound
+- The setup dialog names the signs for an immediate stop and what vulnerable
+  cats need, with a link to the full list
+- A notice that Safari deletes a site's data after seven days without a visit
+- The licence texts of the bundled libraries, published as `licenses.md`
+- Private vulnerability reports through GitHub
+
 ### Changed
 
+- Scene content revision `2026.12.22.1`. Every seeded run changes, and the
+  first half of an A/B comparison recorded with an earlier revision can no
+  longer be completed.
+  - Scenes keep their shape on every screen: upright screens show dark bands
+    instead of cutting off the sides, and animals stay in the visible part.
+  - The koi is opaque again, swims head first, and rests at the end.
+  - Cover follows the outlines of plants and rocks. Animals stay covered only
+    briefly and always end in view.
+  - Animals turn gradually after a touch. The beetle crouches or heads for the
+    nearest fern and no longer vanishes.
+  - Touches no longer count during the finale.
+- One room check replaces the four check boxes of the setup dialog. It counts
+  for the day, and unticking it takes effect at once
+- The reminder after three contacts covers the owner bar, never the scene
+- Low scene motion is preselected when the system asks for reduced motion
+- Automatic pairing needs a recorded cat
+- Watchlist changes from several open tabs are all kept
+- The production build also checks the data that drives the simulation and
+  compares every picture with its recorded checksum
 - Scene content revision `2026.12.12.1`: the five encounters were reworked
   to suit how cats see and hear.
   - The koi and red rope are brighter against their backgrounds in dim light.
@@ -32,8 +60,8 @@ versioning once a release is tagged.
   - Subjects hide behind real scenery instead of fading out.
   - Moth landings and bird perches sit in the open.
   - Touching a subject makes it crouch instead of growing.
-  - Behaviour no longer repeats in an exact loop, and moving subjects make
-    occasional brief darts within each scene's speed limit.
+  - Behaviour no longer repeats in an exact loop, and most moving subjects
+    make occasional brief darts within each scene's speed limit.
   - The "enhanced" contrast variant brightens the subject instead of
     darkening the scene.
   - Observations recorded from now on name the new revision.
@@ -41,7 +69,7 @@ versioning once a release is tagged.
   subject is hidden, and reaches up to 16 kHz (was 12 kHz).
   - Bird calls and rope sounds are broadband, which makes them easier to
     locate.
-  - Koi, beetle and string scenes add a quiet optional ambience bed.
+  - Koi, beetle and string scenes add a quiet optional background sound.
 - TypeScript also enforces checked index access, exact optional properties,
   and explicit overrides
 - CI pins every action to a commit SHA and no longer cancels in-flight `main`
@@ -62,6 +90,18 @@ versioning once a release is tagged.
 
 ### Fixed
 
+- A second tap right after Start no longer ends the session
+- Closing or reloading the page while the observation form is open asks first,
+  where the browser supports it
+- The scene stays visible while Phaser loads, when a paused window is resized,
+  and when the browser withdraws the graphics context
+- Sound that cannot play is reported instead of being shown as on
+- Clicks at the end of wing sounds and a wrong pitch glide in bird calls
+- Keyboard focus stays inside dialogs, returns to a sensible place, and is
+  visible on every background
+- Headlines no longer cover other content or widen the page on phones, and
+  small red text has enough contrast
+- Direct links to a section of the research page
 - Research page table-of-contents links now reach their sections
 - Research record corrections: where the shelter TV study measured the
   attention decline, what its five conditions were and which comparisons it

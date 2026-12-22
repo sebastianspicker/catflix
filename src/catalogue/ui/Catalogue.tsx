@@ -32,13 +32,17 @@ interface CatalogueViewModel {
 
 const durationLabel = (milliseconds: number) => `${Math.floor(milliseconds / 60_000)}:${String(Math.floor(milliseconds / 1000) % 60).padStart(2, '0')}`;
 
+const counted = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
+// A session stopped within the first percent still shows as started.
+const percentElapsed = (share: number) => Math.max(1, Math.floor(share * 100));
+
 function CatalogueGrid({ app }: { app: CatalogueViewModel }) {
   const { addToQueue, filtered, prepare, queue, rhythm, setRhythm, setSubject, setTheme, subject, theme } = app;
   const resetFilters = () => { setTheme('all'); setSubject('all'); setRhythm('all'); };
   const [filtersOpen, setFiltersOpen] = useState(false);
-  return <section id="scenes" className="catalogue-section" aria-label={`${filtered.length} scenes`}>
+  return <section id="scenes" className="catalogue-section" aria-label={counted(filtered.length, 'scene')}>
     <div className="catalogue-filter-bar">
-      <p className="catalogue-count" aria-live="polite">{filtered.length} scenes</p>
+      <p className="catalogue-count" aria-live="polite">{counted(filtered.length, 'scene')}</p>
       <button className="filter-toggle" type="button" aria-expanded={filtersOpen} aria-controls="catalogue-filters" onClick={() => { setFiltersOpen(!filtersOpen); }}>Filters <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m3 5 5 5 5-5" /></svg></button>
       <div id="catalogue-filters" className="filter-deck" data-open={filtersOpen} role="group" aria-label="Catalogue filters">
         <label>Theme<select value={theme} onChange={(event) => { setTheme(event.target.value as CatalogueThemeFilter); }}>{([['all', 'All'], ['nature', 'Nature'], ['inside', 'Inside']] as const).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -48,9 +52,9 @@ function CatalogueGrid({ app }: { app: CatalogueViewModel }) {
     </div>
     <div className="prey-grid">
       {filtered.length ? filtered.map((manifest) => <article className="prey-card" key={manifest.id}>
-        <button className="prey-card-image" type="button" onClick={() => { prepare(manifest); }} aria-label={`Prepare ${manifest.catalogue.displayTitle}`}><ScenePoster posterUrl={manifest.posterUrl} /><span /></button>
-        <div className="prey-card-copy">{manifest.catalogue.refereeLine && manifest.catalogue.refereeLine !== 'No curator note published' ? <span className="referee-stamp">{manifest.catalogue.refereeLine}</span> : null}<h3>{manifest.catalogue.displayTitle}</h3><b>{durationLabel(manifest.finiteDurationMs)}</b><p><i />{manifest.catalogue.note}</p></div>
-        <div className="prey-card-actions"><button type="button" onClick={() => { prepare(manifest); }}>Prepare</button><button type="button" aria-disabled={queue.includes(manifest.id)} onClick={() => { if (!queue.includes(manifest.id)) addToQueue(manifest.id); }}>{queue.includes(manifest.id) ? 'In watchlist' : '+ Watchlist'}</button></div>
+        <button className="prey-card-image" type="button" onClick={() => { prepare(manifest); }} aria-label={`Prepare ${manifest.catalogue.displayTitle}`}><ScenePoster posterUrl={manifest.posterUrl} /></button>
+        <div className="prey-card-copy"><h3>{manifest.catalogue.displayTitle}</h3><b>{durationLabel(manifest.finiteDurationMs)}</b><p><i />{manifest.catalogue.note}</p></div>
+        <div className="prey-card-actions"><button type="button" aria-label={`Prepare ${manifest.catalogue.displayTitle}`} onClick={() => { prepare(manifest); }}>Prepare</button><button type="button" aria-label={`${queue.includes(manifest.id) ? 'In watchlist' : '+ Watchlist'}: ${manifest.catalogue.displayTitle}`} aria-disabled={queue.includes(manifest.id)} onClick={() => { if (!queue.includes(manifest.id)) addToQueue(manifest.id); }}>{queue.includes(manifest.id) ? 'In watchlist' : '+ Watchlist'}</button></div>
       </article>) : <div className="catalogue-empty" role="status"><span>No scenes found</span><p>These filters do not overlap. Reset them to see the full programme.</p><button type="button" onClick={resetFilters}>Reset filters</button></div>}
     </div>
     <p className="catalogue-setup-note">Every encounter starts with a setup check. Nothing plays automatically.</p>
@@ -62,8 +66,8 @@ function ResumeSection({ app }: { app: CatalogueViewModel }) {
   return <section className="continue-section" aria-labelledby="continue-title">
     <div className="continue-heading"><p>Earlier unfinished sessions<br />Restart only by owner choice</p><h2 id="continue-title">Start again, or pick<br />something new.</h2></div>
     <div className="continue-stack">
-      {resumable.length ? resumable.map((manifest) => <button type="button" key={manifest.id} onClick={() => { prepare(manifest); }}><span>Earlier progress</span><strong>{manifest.catalogue.displayTitle}</strong><i><b style={{ width: `${Math.floor((progress[manifest.id] ?? 0) * 100)}%` }} /></i><small>{Math.floor((progress[manifest.id] ?? 0) * 100)}% elapsed · restarts from the beginning</small></button>) : <div className="nothing-progress"><span>Nothing unfinished</span><p>Completed or ended encounters never continue automatically.</p></div>}
-      <button className="continue-queue" type="button" onClick={() => { setQueueOpen(true); }}><span>Your watchlist</span><strong>{queue.length} encounters · {Math.round(queuedSeconds)} sec</strong><small>Nothing starts automatically.</small></button>
+      {resumable.length ? resumable.map((manifest) => <button type="button" key={manifest.id} onClick={() => { prepare(manifest); }}><span>Earlier progress</span><strong>{manifest.catalogue.displayTitle}</strong><i><b style={{ width: `${percentElapsed(progress[manifest.id] ?? 0)}%` }} /></i><small>{percentElapsed(progress[manifest.id] ?? 0)}% elapsed · restarts from the beginning</small></button>) : <div className="nothing-progress"><span>Nothing unfinished</span><p>Completed or ended encounters never continue automatically.</p></div>}
+      <button className="continue-queue" type="button" onClick={() => { setQueueOpen(true); }}><span>Your watchlist</span><strong>{counted(queue.length, 'encounter')} · {Math.round(queuedSeconds)} sec</strong><small>Nothing starts automatically.</small></button>
     </div>
   </section>;
 }

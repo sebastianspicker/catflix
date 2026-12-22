@@ -8,11 +8,10 @@ export interface PlayerProps {
   onExit: (_result: { elapsedMs: number; complete: boolean; touchTimestamps: number[]; soundEnabled: boolean; physicalPlaySuggested?: boolean }) => void;
 }
 
-export type AudioCapability = 'available' | 'awaiting-provenance' | 'unavailable';
-
 export interface PlayerControlHandlers {
   onTogglePlay: () => void;
   onToggleSound: () => void;
+  onToggleAmbience: () => void;
   onChangeMotion: () => void;
   onFinish: (physicalPlaySuggested: boolean) => void;
   onPauseAndObserve: () => void;
@@ -22,7 +21,11 @@ export interface PlayerControlHandlers {
 export interface PlayerControlsProps extends PlayerControlHandlers {
   playing: boolean;
   sound: boolean;
-  audioCapability: AudioCapability;
+  soundAvailable: boolean;
+  /** Sound was switched on but did not start, or the browser stopped it. */
+  soundFailed: boolean;
+  ambience: boolean;
+  ambienceAvailable: boolean;
   sceneMotionMode: SceneMotionMode;
   /** Comparison runs keep the motion setting they started with, so both sides stay matched. */
   motionLocked: boolean;
@@ -38,7 +41,10 @@ export interface PlayerRuntime extends PlayerControlHandlers {
   phase: string;
   playing: boolean;
   sound: boolean;
-  audioCapability: AudioCapability;
+  soundAvailable: boolean;
+  soundFailed: boolean;
+  ambience: boolean;
+  ambienceAvailable: boolean;
   sceneMotionMode: SceneMotionMode;
   showContactReminder: boolean;
 }

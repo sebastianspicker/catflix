@@ -16,13 +16,13 @@ const audioEvent = (kind: string, actor: MutableActor, elapsedMs: number): { eve
 /**
  * A sound fires when an actor enters a mapped authored behaviour, at least 7 s (14 s for koi) after
  * the last one. Entries follow behaviorState, not the renderer label, so pauses, occlusion and the
- * finale never count as entries; the state an actor starts in is not an entry either. Visibility
- * does not matter, so a hidden subject can still rustle.
+ * finale never count as entries; the state an actor starts in is not an entry either. Cover does
+ * not matter, so an animal behind scenery can still rustle; one that low motion took off the stage cannot.
  */
 export const updateSceneAudio = (sceneId: string, score: SceneScore, audio: EncounterAudioMetadata | undefined, soundEnabled: boolean, elapsedMs: number, actors: MutableActor[], scheduler: AudioScheduler): { events: SoundEvent[]; frameEvents: SceneEvent[]; actorIndex: number } => {
   const first = scheduler.states.length === 0;
   let entered = -1;
-  actors.forEach((actor, index) => { if (!first && entered < 0 && scheduler.states[index] !== actor.behaviorState && mappedKind(score, actor.behaviorState)) entered = index; scheduler.states[index] = actor.behaviorState; });
+  actors.forEach((actor, index) => { if (!first && entered < 0 && actor.visible && scheduler.states[index] !== actor.behaviorState && mappedKind(score, actor.behaviorState)) entered = index; scheduler.states[index] = actor.behaviorState; });
   const actor = actors[entered];
   if (!actor || !soundEnabled || !audio?.enabled || elapsedMs - scheduler.lastEventMs < (sceneId === "koi-pool" ? 14_000 : 7_000)) return { events: [], frameEvents: [], actorIndex: -1 };
   scheduler.lastEventMs = elapsedMs;
@@ -38,6 +38,6 @@ export const updateSceneAudio = (sceneId: string, score: SceneScore, audio: Enco
  */
 export const admitLiveSoundEvent = (score: SceneScore, shadow: { events: SoundEvent[]; actorIndex: number }, liveActors: MutableActor[], elapsedMs: number, forcedRestUntilMs: number, refractoryUntilMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
   const shadowEvent = shadow.events[0], actor = liveActors[shadow.actorIndex];
-  if (!shadowEvent || !actor || elapsedMs < forcedRestUntilMs || elapsedMs < refractoryUntilMs) return { events: [], frameEvents: [] };
+  if (!shadowEvent || !actor?.visible || elapsedMs < forcedRestUntilMs || elapsedMs < refractoryUntilMs) return { events: [], frameEvents: [] };
   return score.audioEventMappings[shadowEvent.kind]?.includes(actor.behaviorState) ? audioEvent(shadowEvent.kind, actor, elapsedMs) : { events: [], frameEvents: [] };
 };
