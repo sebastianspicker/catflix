@@ -21,8 +21,8 @@ export function ResearchPage() {
   return <main className="research-page">
     <header className="research-header">
       <a className="research-back-link" href={publicUrl('/')}>Back to catalogue</a>
-      <p>Catflix research baseline</p>
-      <strong>What we know.<br />What we don’t.</strong>
+      <p>Catflix research record</p>
+      <strong>What we know.<br /><span className="outlined">What we don’t.</span></strong>
     </header>
     <div className="research-layout">
       <nav className="research-toc" aria-label="Research document contents">

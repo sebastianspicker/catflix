@@ -8,17 +8,16 @@ export function DemoPage() {
   return (
     <main className="demo-page">
       <header className="demo-header">
-        <p className="section-index">Catflix demo</p>
         <h1>Screenshot tour</h1>
+        <p className="demo-name">Catflix demo</p>
         <p className="demo-lead">
-          Four surfaces, one browser tab. Every screen below is the shipped app — no
-          mockups. Records stay on the device, playback is finite, and the encounter
-          ends on its own.
+          Four screens from the running app, with made-up records. Everything stays on
+          the device, and every encounter ends by itself.
         </p>
         <nav className="demo-actions" aria-label="Demo links">
-          <a className="demo-primary" href={publicUrl('/')}>Open the catalogue</a>
-          <a href={publicUrl('/research')}>Read the research record</a>
-          <a href={repositoryUrl}>View the source</a>
+          <a className="primary-button" href={publicUrl('/')}>Open the catalogue</a>
+          <a className="secondary-button" href={publicUrl('/research')}>Read the research record</a>
+          <a className="secondary-button" href={repositoryUrl}>View the source</a>
         </nav>
       </header>
       <ol className="demo-tour">

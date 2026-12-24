@@ -10,7 +10,11 @@ interface ContactState {
   refractoryUntilMs: number;
   forcedRestUntilMs: number;
   reminder?: Extract<SceneEvent, { type: "contact-reminder" }> | undefined;
+  /** Where and when the latest accepted contact landed. */
+  latest?: Point & { atMs: number } | undefined;
 }
+/** A touched animal keeps still under the paw this long before it moves away. A bird in the air comes down first. */
+export const HOLD_MS = 900;
 
 export class ContactController {
   private acceptedTimes: number[] = [];
@@ -24,6 +28,7 @@ export class ContactController {
     if (!actor || this.distance(actor, point) > score.interactionPolicy.hitTolerance) return { result: { accepted: false, refractoryUntilMs: this.state.refractoryUntilMs }, events: [] };
     const response = contactResponseFor(score.id, actor.animationState, scenePhaseAt(score, elapsedMs).phase, score.interactionPolicy.allowedResponses);
     this.state.refractoryUntilMs = timestampMs + score.interactionPolicy.refractoryMs;
+    this.state.latest = { x: point.x, y: point.y, atMs: timestampMs };
     actor.responseUntilMs = timestampMs + 650;
     // A contact calms the whole scene, not just the touched subject: no darts for 4 s after the response.
     for (const other of actors) other.calmUntilMs = timestampMs + 650 + 4_000;
@@ -42,8 +47,8 @@ export class ContactController {
       this.turnActor(actor, normalize(actor.x - point.x, actor.y - point.y), timestampMs);
       return;
     }
-    if (response === "head-turn") { actor.turnStartMs = Math.max(timestampMs, 1); actor.pauseUntilMs = timestampMs + 650; }
-    else if (response === "hop") actor.pauseUntilMs = timestampMs + 420;
+    if (response === "head-turn") { actor.turnStartMs = timestampMs + HOLD_MS / 2; actor.pauseUntilMs = timestampMs + HOLD_MS; }
+    else if (response === "hop") { actor.landsFirst = true; actor.pauseUntilMs = timestampMs + HOLD_MS; }
     else if (response === "reverse") this.turnActor(actor, { x: -actor.vx, y: -actor.vy }, timestampMs);
     else if (response === "pause" || response === "land") actor.pauseUntilMs = timestampMs + 1_050;
     else if (response === "hide") {
@@ -51,8 +56,8 @@ export class ContactController {
       this.turnActor(actor, normalize(shelter.x - actor.x, shelter.y - actor.y), timestampMs);
     }
   }
-  /** Sets the heading an actor turns to over the next steps; speed never changes. */
-  private turnActor(actor: MutableActor, heading: Point, timestampMs: number): void { actor.turnTarget = heading; actor.turnUntilMs = timestampMs + 1_600; }
+  /** Holds an actor still first, then lets it turn to a heading over the next steps at its ordinary speed. */
+  private turnActor(actor: MutableActor, heading: Point, timestampMs: number): void { actor.pauseUntilMs = timestampMs + HOLD_MS; actor.turnTarget = heading; actor.turnUntilMs = timestampMs + HOLD_MS + 1_600; }
   private recordRest(score: SceneScore, actors: MutableActor[], timestampMs: number, nextRandom: () => number, events: SceneEvent[]): void {
     const { rollingContactCap, restResponse } = score.interactionPolicy;
     this.acceptedTimes = [...this.acceptedTimes, timestampMs].filter((time) => timestampMs - time <= rollingContactCap.windowMs);

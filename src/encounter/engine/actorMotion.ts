@@ -1,26 +1,22 @@
 import type { AnimationState, EncounterBeat, SceneId } from "../../domain";
 import type { MutableActor } from "./actorFactory";
-import { advanceBeetle } from "./motionBeetle";
+import { HOLD_MS } from "./contactController";
+import { advanceBeetle, settleBeetle } from "./motionBeetle";
 import { advanceBird, settleBird } from "./motionBird";
-import { advanceKoi, advanceString, ROPE_FOLLOW } from "./motionKoiString";
-import { accelerateAndMove, coveredShare } from "./motionMath";
+import { advanceKoi, advanceString, settleKoi, settleString } from "./motionKoiString";
+import { coveredShare } from "./motionMath";
 import { advanceMoth, settleMoth } from "./motionMoth";
 import { advanceAuthoredActor, applyCrouch, finishStep, syncRendererFields } from "./motionRuntime";
 import { sceneAnimationState } from "./simulationAnimation";
-import { lerp } from "./simulationMath";
 import { scenePhaseAt } from "./simulationTiming";
 import type { ActorMotionContext, MotionStrategy, SettleStrategy } from "./motionTypes";
 
-const slowToStop: SettleStrategy = (actor, deltaSeconds, context) => {
-  actor.propulsion = lerp(actor.propulsion, 0, deltaSeconds * ROPE_FOLLOW);
-  return accelerateAndMove(actor, 0, deltaSeconds, context.score) === 0;
-};
 const sceneStrategies: Readonly<Record<SceneId, { advance: MotionStrategy; settle: SettleStrategy; settling?: AnimationState }>> = {
   "balcony-birds": { advance: advanceBird, settle: settleBird, settling: "flying" },
-  "koi-pool": { advance: advanceKoi, settle: slowToStop },
+  "koi-pool": { advance: advanceKoi, settle: settleKoi },
   "paper-moth": { advance: advanceMoth, settle: settleMoth, settling: "fluttering" },
-  "beetle-under-the-fern": { advance: advanceBeetle, settle: slowToStop },
-  "red-string": { advance: advanceString, settle: slowToStop },
+  "beetle-under-the-fern": { advance: advanceBeetle, settle: settleBeetle },
+  "red-string": { advance: advanceString, settle: settleString },
 };
 
 export const advanceActorForFixedStep = (actor: MutableActor, encounter: EncounterBeat, deltaMs: number, context: ActorMotionContext): void => {
@@ -30,7 +26,7 @@ export const advanceActorForFixedStep = (actor: MutableActor, encounter: Encount
   if ((resting || actor.pauseUntilMs > context.elapsedMs) && !actor.leavingCover) { settleActor(actor, !resting, deltaMs / 1000, context); return; }
   advanceAuthoredActor(sceneStrategies[context.sceneId].advance, actor, deltaMs, context);
   if (coveredShare(actor, context.score) > .5) actor.state = "occluded";
-  if (actor.responseUntilMs > context.elapsedMs) { applyCrouch(actor, context.elapsedMs); actor.motionEnergy = 1; }
+  if (actor.responseUntilMs > context.elapsedMs) applyCrouch(actor, context.elapsedMs);
   syncRendererFields(actor, context);
 };
 
@@ -43,20 +39,20 @@ const updateCover = (actor: MutableActor, encounter: EncounterBeat, resting: boo
   actor.leavingCover = actor.leavingCover ? covered > .15 : covered > .5 && (restAhead || actor.coveredMs > LONGEST_COVER_MS);
 };
 
-const resetVisualState = (actor: MutableActor): void => { actor.opacity = 1; actor.stretchX = 1; actor.stretchY = 1; actor.scale = actor.baseScale; actor.motionEnergy = 0; actor.state = "moving"; actor.visible = true; actor.wing = 0; };
+const resetVisualState = (actor: MutableActor): void => { actor.stretchX = 1; actor.stretchY = 1; actor.scale = actor.baseScale; actor.state = "moving"; actor.visible = true; actor.gestureTarget = 0; actor.lift = 0; };
 const settleActor = (actor: MutableActor, showContactResponse: boolean, deltaSeconds: number, context: ActorMotionContext): void => {
   const { settle, settling } = sceneStrategies[context.sceneId], still = settle(actor, deltaSeconds, context);
+  if (still) actor.landsFirst = false;
+  // The hold is counted from the moment the bird sits, however long its way down was.
+  if (actor.landsFirst) actor.pauseUntilMs = Math.max(actor.pauseUntilMs, context.elapsedMs + HOLD_MS);
   turnHead(actor, context.elapsedMs);
-  finishStep(actor, context);
+  finishStep(actor, deltaSeconds, context);
   if (still) actor.state = "paused";
   if (showContactResponse) applyCrouch(actor, context.elapsedMs);
   syncRendererFields(actor, context, still || actor.wing === 0 ? sceneAnimationState(context.sceneId, "paused") : settling);
 };
-// The bird turns at the midpoint of a 250 ms squeeze; a negative turnStartMs marks the turn as done.
+/** A contact that makes the bird look the other way does so once. */
 const turnHead = (actor: MutableActor, elapsedMs: number): void => {
-  if (actor.turnStartMs === 0) return;
-  const turn = elapsedMs - Math.abs(actor.turnStartMs);
-  if (turn < 0) return;
-  if (turn >= 125 && actor.turnStartMs > 0) { actor.vx = -actor.vx; actor.turnStartMs = -actor.turnStartMs; }
-  if (turn < 250) actor.stretchX = Math.abs(Math.cos(Math.PI * turn / 250));
+  if (actor.turnStartMs === 0 || elapsedMs < actor.turnStartMs) return;
+  actor.vx = -actor.vx; actor.turnStartMs = 0;
 };

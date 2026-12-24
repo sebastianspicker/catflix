@@ -11,9 +11,8 @@ The screenshots use synthetic local records rather than household data.
 ![Desktop catalogue](screenshots/catalogue-desktop.png)
 
 The catalogue lists five finite encounters with filters, a local watchlist,
-research summaries, and owner-controlled restart of earlier encounters. Small
-decorative cats appear in the header, the empty watchlist, and saved-observation
-receipts.
+research summaries, and owner-controlled restart of earlier encounters. One scene
+leads the page, a different one each day, so that no scene is favoured.
 
 ## Safety gate
 

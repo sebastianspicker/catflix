@@ -66,87 +66,81 @@ function ordinaryCallPlan(random: () => number): VoicePlan {
     const peak = jitter(random, 0.35, 0.55);
     layers.push({ kind: "oscillator", waveform: "sine", filterCutoffHz: 6_000, frequencyHz: [clampHz(startHz), clampHz(endHz)], gain: grainEnvelope(cursor, attackMs, holdMs, releaseMs, peak) });
     layers.push({ kind: "oscillator", waveform: "sine", filterCutoffHz: 12_000, frequencyHz: [clampHz(startHz * 2), clampHz(endHz * 2)], gain: grainEnvelope(cursor, attackMs, holdMs, releaseMs, peak * 0.3) });
-    layers.push({ kind: "noise", filterType: "bandpass", filterCutoffHz: clampHz(startHz), filterQ: 4, gain: grainEnvelope(cursor, jitter(random, 15, 20), jitter(random, 0, 5), jitter(random, 20, 40), peak * 0.4) });
+    layers.push({ kind: "noise", filterType: "bandpass", filterCutoffHz: clampHz(startHz * 1.3), filterQ: .9, gain: grainEnvelope(cursor, jitter(random, 15, 20), jitter(random, 0, 5), jitter(random, 20, 40), peak * 0.4) });
     cursor += attackMs + holdMs + releaseMs + (note < noteCount - 1 ? jitter(random, 40, 90) : 0);
   }
   return { layers };
 }
 
-/** A short band-passed noise flutter with a slow amplitude modulation, about 300ms. */
-function wingPlan(random: () => number): VoicePlan {
-  const durationMs = jitter(random, 260, 320);
-  const period = 1_000 / jitter(random, 10, 16);
-  const attackMs = jitter(random, 18, 30);
-  const peakGain = jitter(random, 0.3, 0.45);
-  const points: GainPoint[] = [silence(0), { atMs: attackMs, gain: peakGain }];
-  let cursor = attackMs;
-  let crest = true;
-  // Leaves at least 20 ms for the last fade, so the sound never ends in a click.
-  while (cursor + period / 2 < durationMs - 20) {
-    cursor += period / 2;
-    points.push({ atMs: cursor, gain: crest ? peakGain * 0.35 : peakGain });
-    crest = !crest;
+/** Irregular soft grains in one layer: quiet, never evenly spaced, and always faded in and out. */
+function grains(random: () => number, count: number, gapMs: readonly [number, number], shape: { attack: readonly [number, number]; hold: readonly [number, number]; release: readonly [number, number]; peak: readonly [number, number] }, from = 0): GainPoint[] {
+  const points: GainPoint[] = [];
+  let cursor = from;
+  for (let grain = 0; grain < count; grain += 1) {
+    const attackMs = jitter(random, ...shape.attack), holdMs = jitter(random, ...shape.hold), releaseMs = jitter(random, ...shape.release);
+    points.push(...grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, ...shape.peak)));
+    cursor += attackMs + holdMs + releaseMs + jitter(random, ...gapMs);
   }
-  points.push(silence(durationMs));
-  return { layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 2_400, 4_200), filterQ: jitter(random, 2, 4), gain: points }] };
+  return points;
+}
+const scaled = (points: readonly GainPoint[], share: number): GainPoint[] => points.map(({ atMs, gain }) => ({ atMs, gain: gain * share }));
+const band = (hz: number, q: number, gain: readonly GainPoint[]): NoiseLayer => ({ kind: "noise", filterType: "bandpass", filterCutoffHz: clampHz(hz), filterQ: q, gain });
+
+/** Three to five wingbeats: air pushed by the wing below, feathers brushing above, swelling and fading as one. */
+function wingPlan(random: () => number): VoicePlan {
+  const beats = 3 + Math.floor(random() * 3), points: GainPoint[] = [];
+  let cursor = 0;
+  for (let beat = 0; beat < beats; beat += 1) {
+    const attackMs = jitter(random, 26, 40), releaseMs = jitter(random, 52, 72), swell = Math.sin((beat + .8) / (beats + .6) * Math.PI);
+    points.push(...grainEnvelope(cursor, attackMs, 12, releaseMs, jitter(random, .23, .3) * swell));
+    cursor += attackMs + 12 + releaseMs + jitter(random, 4, 14);
+  }
+  return { layers: [band(jitter(random, 900, 1_500), .7, points), band(jitter(random, 4_200, 6_200), .6, scaled(points, .55))] };
 }
 
-/** A low-passed noise wash plus one to three soft rising bubble blips. */
+/** A low wash with a light trickle above it and one to three soft rising bubbles. */
 function quietWaterPlan(random: () => number): VoicePlan {
-  const durationMs = jitter(random, 500, 900);
-  const washPoints: GainPoint[] = [silence(0), { atMs: jitter(random, 30, 60), gain: jitter(random, 0.25, 0.4) }, { atMs: durationMs - 40, gain: jitter(random, 0.16, 0.28) }, silence(durationMs)];
-  const layers: VoiceLayer[] = [{ kind: "noise", filterType: "lowpass", filterCutoffHz: jitter(random, 500, 1_200), filterQ: 0.7, gain: washPoints }];
+  const durationMs = jitter(random, 800, 1_150);
+  const washPoints: GainPoint[] = [silence(0), { atMs: jitter(random, 40, 80), gain: jitter(random, 0.25, 0.38) }, { atMs: durationMs * .6, gain: jitter(random, 0.16, 0.26) }, silence(durationMs)];
+  const layers: VoiceLayer[] = [
+    { kind: "noise", filterType: "lowpass", filterCutoffHz: jitter(random, 600, 1_200), filterQ: 0.7, gain: washPoints },
+    band(jitter(random, 2_600, 4_200), .5, grains(random, 5 + Math.floor(random() * 3), [10, 50], { attack: [18, 34], hold: [10, 24], release: [36, 60], peak: [.17, .32] })),
+  ];
   const bubbleCount = 1 + Math.floor(random() * 3);
   for (let bubble = 0; bubble < bubbleCount; bubble += 1) {
-    const start = jitter(random, 60, Math.max(120, durationMs - 200));
-    const startHz = jitter(random, 300, 500);
+    const start = jitter(random, 60, durationMs - 200), startHz = jitter(random, 400, 700);
     layers.push({
-      kind: "oscillator", waveform: "sine", filterCutoffHz: 2_000,
-      frequencyHz: [clampHz(startHz), clampHz(startHz + jitter(random, 200, 400))],
-      gain: grainEnvelope(start, jitter(random, 20, 35), jitter(random, 20, 40), jitter(random, 40, 70), jitter(random, 0.15, 0.3)),
+      kind: "oscillator", waveform: "sine", filterCutoffHz: 3_000,
+      frequencyHz: [clampHz(startHz), clampHz(startHz + jitter(random, 300, 600))],
+      gain: grainEnvelope(start, jitter(random, 20, 35), jitter(random, 20, 40), jitter(random, 40, 70), jitter(random, 0.12, 0.24)),
     });
   }
   return { layers };
 }
 
-/** Light high-passed crackle bursts, about 250ms. */
+/** Dry paper: light crackle above, the soft body of a folding sheet below. */
 function paperFlutterPlan(random: () => number): VoicePlan {
-  const burstCount = 3 + Math.floor(random() * 3);
-  const points: GainPoint[] = [];
-  let cursor = 0;
-  for (let burst = 0; burst < burstCount; burst += 1) {
-    const attackMs = jitter(random, 15, 28);
-    const holdMs = jitter(random, 6, 14);
-    const releaseMs = jitter(random, 14, 24);
-    points.push(...grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, 0.2, 0.35)));
-    cursor += attackMs + holdMs + releaseMs + jitter(random, 10, 22);
-  }
-  return { layers: [{ kind: "noise", filterType: "highpass", filterCutoffHz: jitter(random, 4_500, 7_500), filterQ: 0.8, gain: points }] };
+  const points = grains(random, 5 + Math.floor(random() * 3), [8, 34], { attack: [15, 28], hold: [6, 14], release: [18, 34], peak: [.16, .3] });
+  return { layers: [
+    { kind: "noise", filterType: "highpass", filterCutoffHz: jitter(random, 4_500, 6_500), filterQ: 0.7, gain: scaled(points, .8) },
+    band(jitter(random, 1_600, 2_600), .7, scaled(points, .7)),
+  ] };
 }
 
-/** Irregular band-passed noise grains, about 300ms. */
+/** Small feet in dry leaves: a rustle in irregular grains, with short pauses. */
 function leafScratchPlan(random: () => number): VoicePlan {
-  const grainCount = 4 + Math.floor(random() * 3);
-  const points: GainPoint[] = [];
-  let cursor = 0;
-  for (let grain = 0; grain < grainCount; grain += 1) {
-    const attackMs = jitter(random, 16, 26);
-    const holdMs = jitter(random, 10, 20);
-    const releaseMs = jitter(random, 18, 30);
-    points.push(...grainEnvelope(cursor, attackMs, holdMs, releaseMs, jitter(random, 0.18, 0.3)));
-    cursor += attackMs + holdMs + releaseMs + jitter(random, 8, 20);
-  }
-  return { layers: [{ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 1_500, 3_500), filterQ: jitter(random, 1.5, 3), gain: points }] };
+  const first = 3 + Math.floor(random() * 3), second = 3 + Math.floor(random() * 2), shape = { attack: [16, 26], hold: [10, 20], release: [20, 36], peak: [.08, .145] } as const;
+  const start = grains(random, first, [8, 26], shape), points = [...start, ...grains(random, second, [8, 26], shape, (start.at(-1)?.atMs ?? 0) + jitter(random, 70, 150))];
+  return { layers: [band(jitter(random, 1_300, 2_200), .7, points), band(jitter(random, 5_000, 7_500), .6, scaled(points, .6))] };
 }
 
-/** Irregular, softer band-passed noise grains (one voice per grain, as a layer has one filter), about 500ms. */
+/** A string drawn over fabric: overlapping soft grains, each at its own height (one layer per grain, as a layer has one filter). */
 function fabricDragPlan(random: () => number): VoicePlan {
-  const grainCount = 6 + Math.floor(random() * 4);
-  const slotMs = jitter(random, 400, 550) / grainCount;
+  const grainCount = 9 + Math.floor(random() * 4), slotMs = jitter(random, 640, 860) / grainCount;
   const layers: VoiceLayer[] = [];
   let cursor = 0;
   for (let grain = 0; grain < grainCount; grain += 1) {
-    layers.push({ kind: "noise", filterType: "bandpass", filterCutoffHz: jitter(random, 2_000, 8_000), filterQ: jitter(random, 1.2, 2.5), gain: grainEnvelope(cursor, jitter(random, 16, 30), jitter(random, 6, 14), jitter(random, 18, 30), jitter(random, 0.14, 0.24)) });
+    layers.push(band(jitter(random, 1_500, 7_000), jitter(random, .6, 1.1), grainEnvelope(cursor, jitter(random, 20, 36), jitter(random, 10, 22), jitter(random, 40, 70), jitter(random, 0.1, 0.17))));
     cursor += slotMs * jitter(random, 0.8, 1.2);
   }
   return { layers };

@@ -11,7 +11,7 @@ export const PlayerControls = (props: PlayerControlsProps) => {
   const { playing, sound, soundAvailable, soundFailed, ambience, ambienceAvailable, sceneMotionMode, motionLocked, showContactReminder, onTogglePlay, onToggleSound, onToggleAmbience, onChangeMotion, onFinish, onPauseAndObserve, onDismissReminder } = props;
   return <aside className="owner-rail" aria-label="Owner controls">
     {showContactReminder ? <ContactReminder onFinish={onFinish} onPauseAndObserve={onPauseAndObserve} onDismissReminder={onDismissReminder} /> : null}
-    <div className="rail-status" inert={showContactReminder}><strong role="status">{playing ? 'Encounter running' : 'Encounter paused'}</strong><span role="status">{soundFailed ? 'Sound could not play. Try the switch again.' : 'Finite · muted start · no autoplay'}</span></div>
+    <div className="rail-status" inert={showContactReminder}><strong role="status">{playing ? 'Encounter running' : 'Encounter paused'}</strong><span role="status">{soundFailed ? 'Sound could not play. Try the switch again.' : 'Ends by itself · starts without sound'}</span></div>
     <button className="pause-control" type="button" inert={showContactReminder} onClick={onTogglePlay}><Icon name={playing ? 'pause' : 'play'} /><strong>{playing ? 'Pause' : 'Resume'}</strong></button>
     {soundAvailable ? <Switch name="Sound" on={sound} inert={showContactReminder} onToggle={onToggleSound} /> : <button type="button" disabled inert={showContactReminder}><strong>Sound unavailable</strong></button>}
     {ambienceAvailable ? <Switch name="Background sound" on={ambience} inert={showContactReminder} disabled={!sound} title={sound ? undefined : 'Turn sound on first'} onToggle={onToggleAmbience} /> : null}

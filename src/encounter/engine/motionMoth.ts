@@ -1,7 +1,7 @@
 import type { MutableActor } from "./actorFactory";
 import type { ActorMotionContext, MotionStrategy, SettleStrategy } from "./motionTypes";
-import { accelerateAndMove, advancePoseBySpeed, rotateVelocity, screenHeading, seededNoise, steer, withDart } from "./motionMath";
-import { clamp, seeded01, smoothstep } from "./simulationMath";
+import { accelerateAndMove, advanceBeatBySpeed, restGesture, rotateVelocity, screenHeading, seededNoise, steer, withDart } from "./motionMath";
+import { seeded01, smoothstep } from "./simulationMath";
 import { behaviorAt, isLowMotion } from "./simulationTiming";
 
 // Frequency/weight terms for the deterministic flutter heading noise: a small sum of sines with a
@@ -12,7 +12,7 @@ const TOUCHDOWN_DISTANCE = .014;
 
 export const advanceMoth: MotionStrategy = (actor, time, deltaSeconds, reducedScale, behavior, progress, context) => {
   const landing = behavior.state === "landed", fluttering = behavior.state === "fluttering", reappearing = behavior.state === "reappearing";
-  const wingPhase = Math.sin(actor.posePhase * Math.PI * 2), approach = fluttering ? smoothstep(.72, 1, progress) : 0;
+  const wingPhase = Math.sin(actor.gait * Math.PI * 2), approach = fluttering ? smoothstep(.72, 1, progress) : 0;
   // Landing spots sit on the open wall. The spot is picked once per landing and held, so a long
   // landing (a rest beat can outlast a behaviour cycle) never slides to a newly seeded spot.
   if (fluttering && approach === 0) actor.landingCycle = -1;
@@ -29,13 +29,15 @@ export const advanceMoth: MotionStrategy = (actor, time, deltaSeconds, reducedSc
   const targetSpeed = touching ? 0 : landing ? Math.min(context.score.baseSpeed * .82 * reducedScale, distance * 1.6) : withDart(actor, time, behavior, cruise, context);
   const speed = accelerateAndMove(actor, targetSpeed, deltaSeconds, context.score);
   poseMoth(actor, landed, wingPhase, stroke, speed, reducedScale, deltaSeconds, context);
+  // A landed moth now and then half folds its wings and spreads them again.
+  if (landed) actor.gestureTarget = restGesture(actor, time, context);
   actor.state = landed ? "paused" : "moving";
 };
 
 /** The moth stops where it is, on the wall, and folds its wings once it has stopped. */
 export const settleMoth: SettleStrategy = (actor, deltaSeconds, context) => {
   const speed = accelerateAndMove(actor, 0, deltaSeconds, context.score), stopped = speed < .004;
-  poseMoth(actor, stopped, Math.sin(actor.posePhase * Math.PI * 2), 0, speed, 1, deltaSeconds, context);
+  poseMoth(actor, stopped, Math.sin(actor.gait * Math.PI * 2), 0, speed, 1, deltaSeconds, context);
   return stopped && actor.wing === 0;
 };
 
@@ -45,15 +47,13 @@ const poseMoth = (actor: MutableActor, still: boolean, wingPhase: number, stroke
   const lowMotion = isLowMotion(context.preferences), referenceSpeed = context.score.baseSpeed * .7 * reducedScale, wing = lowMotion ? 0 : wingPhase;
   actor.angle = lowMotion ? 0 : screenHeading(actor) + Math.PI / 2 + (still ? 0 : wing * .018);
   actor.scale = actor.baseScale;
-  actor.motionEnergy = still ? 0 : clamp(speed / context.score.maxSpeed + Math.abs(wing) * .35, 0, 1);
-  actor.propulsion = stroke;
   // Wingbeat cadence tracks actual flutter speed instead of wall time alone. The reference speed
   // scales with reducedScale too, so low motion's slower flutter still spans the same relative part
   // of the cadence curve instead of saturating at its floor and reverting to a fixed rate.
-  if (!still) actor.posePhase = advancePoseBySpeed(actor.posePhase, deltaSeconds, speed, referenceSpeed, lowMotion ? .35 : .9 + stroke * .35);
-  // Wing fold for the renderer runs on its own 6 Hz cadence so the pose-frame selection above is
+  if (!still) actor.gait = advanceBeatBySpeed(actor.gait, deltaSeconds, speed, referenceSpeed, lowMotion ? .35 : .9 + stroke * .35);
+  // Wing fold for the renderer runs on its own 6 Hz cadence so the stroke above is
   // unchanged. A landing moth finishes its beat, and the next take-off starts from open wings.
   if (lowMotion || still && foldedWing(actor.foldPhase) < .08) { actor.foldPhase = .75; actor.wing = 0; return; }
-  actor.foldPhase = advancePoseBySpeed(actor.foldPhase, deltaSeconds, speed, referenceSpeed, 6);
+  actor.foldPhase = advanceBeatBySpeed(actor.foldPhase, deltaSeconds, speed, referenceSpeed, 6);
   actor.wing = foldedWing(actor.foldPhase);
 };

@@ -72,7 +72,6 @@ export interface SceneScore {
 interface SceneBehaviorScore {
   state: AnimationState;
   durationMs: readonly [number, number];
-  poseFrames: readonly number[];
   trajectory: MovementTrajectory;
 }
 export type SceneEvent =
@@ -91,17 +90,23 @@ export interface SceneActorSnapshot extends Point {
   state: ActorState;
   visible: boolean;
   scale: number;
-  opacity: number;
   facing: -1 | 1;
   animationState: AnimationState;
-  poseFrame: number;
   stateProgress: number;
   depth: number;
   alpha: number;
   scaleX: number;
   scaleY: number;
-  /** Wing openness for renderers: moth fold 0..0.8, bird flap -1..1; 0 when still. */
+  /** Moth: how far the wings are folded, 0 to 0.8. Bird: how far the wing is raised, 0 to 1. Both 0 at rest. */
   wing: number;
+  /** Where the swimming, walking or trailing cycle stands, in turns. */
+  gait: number;
+  /** How far the koi's tail or the string swings in that cycle, or how far a bird's wing is open, 0 to 1. */
+  effort: number;
+  /** A small movement of a resting animal, such as a tilted head: -1 to 1, 0 when still. */
+  gesture: number;
+  /** Height above the ground, as a share of the scene's height. */
+  lift: number;
   previous: ActorTransform;
 }
 export interface SoundEvent extends Point { kind: string; atMs: number; }
@@ -115,7 +120,8 @@ export interface SceneSnapshot {
   remainingMs: number;
   /** Fixed-step accumulator leftover, as a fraction of one step (0 up to but excluding 1). Renderers use it to interpolate actor transforms between steps; it is not itself interpolated. */
   interpolationAlpha: number;
-  signatureEffect?: { kind: "perch-lights" | "reflected-ring" | "folded-shadow" | "fern-shadow" | "slack-curve"; x: number; y: number; alpha: number } | undefined;
+  /** The trace of the latest contact, where it landed; `progress` runs from 0 to 1 while it fades. */
+  contactMark?: Point & { progress: number } | undefined;
   actors: readonly SceneActorSnapshot[];
   soundEvents: readonly SoundEvent[];
   events: readonly SceneEvent[];

@@ -88,7 +88,7 @@ Catflix does.
   again or choose "Keep editing" to go back to your notes.
 - **Upright screens show dark bands above and below the scene.** The picture is
   never cropped so far that an animal could leave it.
-- **The first half of an A/B comparison from before December 22, 2026 can't be
+- **The first half of an A/B comparison from before December 24, 2026 can't be
   completed.** The scenes changed, and both halves must show the same version.
 - **Scenes never replay or speed up by themselves**, and sound always starts
   muted.

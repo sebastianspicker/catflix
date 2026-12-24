@@ -236,7 +236,9 @@ returns with the next such rest. Contacts during this rest window and during the
 are not accepted; in a scene's own authored rest they get the usual quiet
 response. Contact responses
 never add speed, actors, sound, contrast, or duration — touching the scene
-cannot escalate it. Playback begins muted, and only the owner's explicit
+cannot escalate it. A touched animal holds still for about a second, then moves
+on at its ordinary speed; a bird in the air comes down to its perch first. Where the paw landed, a small trace shows for 1.2
+seconds: rings on the water, feathers, wing dust or crumbs of leaf. Playback begins muted, and only the owner's explicit
 gesture enables Web Audio (the browser API used for in-page sound); each
 event then synthesizes quiet, source-coherent sound — sound that seems to
 come from the thing making it on screen — rather than loading a pre-recorded
@@ -270,8 +272,18 @@ Low motion slows travel, shows one subject, and is preselected when the
 system asks for reduced motion and the owner has not chosen yet. Behaviour cycles
 are seeded per cycle, so a scene never repeats the same loop exactly. The
 invitation and rest beats switch subjects to their resting behaviour, and the
-finale holds the resting pose. Wing motion is drawn in code: the moth's wing
-halves fold toward its body, and the bird gets a paper-cut wing in flight.
+finale holds the resting pose.
+
+Animals are jointed, not frame-animated. A picture sheet holds one animal taken
+apart, and `subject.ts` lists its parts with their joints. The engine supplies
+continuous values: where the walking or swimming cycle stands (`gait`), how far
+it swings (`effort`), the wing, a small resting movement (`gesture`) and the
+height above the ground (`lift`). The beetle's legs advance with the distance
+it covers, so a standing foot stays about where it was put down,
+and the beetle stops in the middle of a step. The koi is one piece that bends in
+a wave growing toward its tail. Canvas paints the parts onto a small picture per
+animal; Phaser keeps them as separate images on the graphics chip. Both use the
+same list, so the two renderers show the same animal.
 
 ## How local data works
 

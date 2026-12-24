@@ -5,7 +5,6 @@ import { normalize } from "./simulationMath";
 export interface MutableActor extends SceneActorSnapshot {
   stretchX: number;
   stretchY: number;
-  motionEnergy: number;
   vx: number;
   vy: number;
   pauseUntilMs: number;
@@ -15,8 +14,10 @@ export interface MutableActor extends SceneActorSnapshot {
   anchorY: number;
   turnBias: number;
   currentSpeed: number;
+  /** How hard the string is being pulled, eased, 0 to 1. */
   propulsion: number;
-  posePhase: number;
+  /** The resting gesture an animal is moving towards; `gesture` follows it smoothly. */
+  gestureTarget: number;
   /** Vertical speed of a bird coming down to its perch. */
   sinkSpeed: number;
   /** A heading to turn to gradually, set by a contact or by leaving cover. */
@@ -25,6 +26,10 @@ export interface MutableActor extends SceneActorSnapshot {
   coveredMs: number;
   leavingCover: boolean;
   turnStartMs: number;
+  /** A touched bird comes down before its hold begins. */
+  landsFirst: boolean;
+  /** Which way a bird shows itself, -1 left to 1 right; it passes through 0 while the bird turns around. */
+  side: number;
   foldPhase: number;
   landingCycle: number;
   /** No darts until this time; set on every actor by any accepted contact. */
@@ -49,10 +54,10 @@ function createActor(sceneId: SceneId, index: number, random: RandomSource): Mut
   const placement = initialPlacement(sceneId, random.next(), random.next());
   const baseScale = 0.92 + random.next() * 0.16;
   return {
-    id: `${sceneId}-${index + 1}`, x: placement.x, y: placement.y, vx: direction.x || 1, vy: direction.y, angle: 0, state: "moving", visible: true, scale: baseScale, opacity: 1,
-    stretchX: 1, stretchY: 1, facing: direction.x < 0 ? -1 : 1, motionEnergy: 0, animationState: "resting", poseFrame: 0, stateProgress: 0,
+    id: `${sceneId}-${index + 1}`, x: placement.x, y: placement.y, vx: direction.x || 1, vy: direction.y, angle: 0, state: "moving", visible: true, scale: baseScale,
+    stretchX: 1, stretchY: 1, facing: direction.x < 0 ? -1 : 1, animationState: "resting", stateProgress: 0, gait: random.next(), effort: 0, gesture: 0, lift: 0,
     depth: 2 + placement.y, alpha: 1, scaleX: 1, scaleY: 1, pauseUntilMs: 0, responseUntilMs: 0, baseScale,
     previous: { x: placement.x, y: placement.y, angle: 0, scale: baseScale },
-    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, posePhase: random.next(), sinkSpeed: 0, turnTarget: undefined, turnUntilMs: 0, coveredMs: 0, leavingCover: false, turnStartMs: 0, foldPhase: 0, landingCycle: -1, calmUntilMs: 0, behaviorState: "resting", wing: 0,
+    phase: random.next() * 1_200 + index * 650, anchorY: placement.y, turnBias: random.signed(), currentSpeed: 0, propulsion: 0, gestureTarget: 0, sinkSpeed: 0, turnTarget: undefined, turnUntilMs: 0, coveredMs: 0, leavingCover: false, turnStartMs: 0, landsFirst: false, side: direction.x < 0 ? -1 : 1, foldPhase: 0, landingCycle: -1, calmUntilMs: 0, behaviorState: "resting", wing: 0,
   };
 }

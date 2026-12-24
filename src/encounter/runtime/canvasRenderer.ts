@@ -1,7 +1,8 @@
 import type { SceneActorSnapshot, SceneMotionMode, SceneScore, SceneSnapshot, VariantSelection } from "../../domain";
 import { publicUrl } from "../../paths";
 import { maximumPixelRatio } from "./runtimeHelpers";
-import { ENHANCED_LIFT, PLATE_ALPHA, STAGE_COLOR, birdWingColors, birdWingPolygon, buildForegroundCanvas, interpolateActor, mothWingHalves, orderedActors, poseAnchor, poseCrop, ropeCurve, ropeThickness, sceneRect, spriteMirror } from "./renderGeometry";
+import { PLATE_ALPHA, STAGE_COLOR, buildForegroundCanvas, contactTraces, interpolateActor, orderedActors, ropeColor, ropeKnotRadius, ropePoints, ropeThickness, sceneRect, spriteMirror, subjectShadow } from "./renderGeometry";
+import { createSubjectPainter, liftedCopy, subjectAnchor, type SubjectPainter } from "./subject";
 
 export interface EncounterVisualAssets { backgroundUrl: string; poseSheetUrl?: string; ropeTextureUrl?: string; }
 
@@ -18,7 +19,9 @@ interface CanvasRendererState {
   poses: HTMLImageElement;
   ropeTexture: HTMLImageElement;
   context: CanvasRenderingContext2D | null;
-  liftedPoses: HTMLCanvasElement | undefined;
+  painters: Map<string, SubjectPainter>;
+  /** The brighter copy of the picture sheet, shared by all animals. */
+  lifted?: HTMLCanvasElement | undefined;
   ropePattern: CanvasPattern | null;
   backdropCanvas: HTMLCanvasElement | undefined;
   backdropCanvasKey: string | undefined;
@@ -53,7 +56,7 @@ function createRendererState(options: CanvasSimulationRendererOptions): CanvasRe
     poses,
     ropeTexture,
     context: options.canvas.getContext("2d"),
-    liftedPoses: undefined,
+    painters: new Map(),
     ropePattern: null,
     backdropCanvas: undefined,
     backdropCanvasKey: undefined,
@@ -81,22 +84,6 @@ function loadPicture(url: string | undefined): HTMLImageElement {
   return image;
 }
 
-/** A copy of a picture sheet with the "enhanced" lift, prepared once instead of filtering every frame. */
-function liftedCopy(source: HTMLImageElement): HTMLCanvasElement {
-  const copy = document.createElement("canvas");
-  copy.width = source.naturalWidth;
-  copy.height = source.naturalHeight;
-  const context = copy.getContext("2d");
-  if (!context) return copy;
-  context.drawImage(source, 0, 0);
-  context.globalCompositeOperation = "screen";
-  context.fillStyle = `#${ENHANCED_LIFT.toString(16)}`;
-  context.fillRect(0, 0, copy.width, copy.height);
-  context.globalCompositeOperation = "destination-in";
-  context.drawImage(source, 0, 0);
-  return copy;
-}
-
 function measureCanvasSize(canvas: HTMLCanvasElement): { width: number; height: number } {
   const ratio = Math.min(window.devicePixelRatio || 1, maximumPixelRatio);
   return { width: Math.max(1, Math.round(canvas.clientWidth * ratio)), height: Math.max(1, Math.round(canvas.clientHeight * ratio)) };
@@ -115,10 +102,12 @@ function renderFrame(renderer: CanvasRendererState, state: SceneSnapshot, sceneM
   context.clip();
   context.translate(x, y);
   drawBackdrop(renderer, context, width, height);
-  for (const actor of orderedActors(state)) drawActor(renderer, context, interpolateActor(actor, state.interpolationAlpha), width, height);
+  const actors = orderedActors(state).map((actor) => interpolateActor(actor, state.interpolationAlpha));
+  for (const actor of actors) drawShadow(renderer, context, actor, width, height);
+  for (const actor of actors) drawActor(renderer, context, actor, width, height);
   drawRope(renderer, context, state, width, height, sceneMotionMode);
   if (renderer.foregroundCanvas) context.drawImage(renderer.foregroundCanvas, 0, 0);
-  drawSignature(context, state, width, height);
+  drawContact(context, state, width, height, sceneMotionMode);
   context.restore();
 }
 
@@ -161,106 +150,71 @@ function rebuildBackdropCanvas(renderer: CanvasRendererState, width: number, hei
   renderer.backdropCanvasKey = key;
 }
 
+function drawShadow(renderer: CanvasRendererState, context: CanvasRenderingContext2D, actor: SceneActorSnapshot, width: number, height: number): void {
+  const { score } = renderer.options, shadow = actor.visible ? subjectShadow(score.id, actor, score.displayWidth * width * actor.scale, width, height) : undefined;
+  if (!shadow) return;
+  context.save();
+  context.translate(shadow.x, shadow.y);
+  context.scale(shadow.radiusX, shadow.radiusY);
+  const soft = context.createRadialGradient(0, 0, .25, 0, 0, 1);
+  soft.addColorStop(0, `rgba(2, 4, 12, ${shadow.alpha})`);
+  soft.addColorStop(1, "rgba(2, 4, 12, 0)");
+  context.fillStyle = soft;
+  context.fillRect(-1, -1, 2, 2);
+  context.restore();
+}
+
 function drawActor(renderer: CanvasRendererState, context: CanvasRenderingContext2D, actor: SceneActorSnapshot, width: number, height: number): void {
-  const { options, poses } = renderer;
-  if (!actor.visible || !poses.complete || !poses.naturalWidth || options.score.id === "red-string") return;
-  if (options.variant.figureGround === "enhanced") renderer.liftedPoses ??= liftedCopy(poses);
-  const sheet = renderer.liftedPoses ?? poses;
-  const crop = poseCrop(poses.naturalWidth, poses.naturalHeight, actor.poseFrame);
-  const displayWidth = options.score.displayWidth * width * actor.scale;
-  const displayHeight = displayWidth * crop.height / crop.width;
-  const anchor = poseAnchor(options.score.id, actor.poseFrame);
+  const { options, poses } = renderer, { id } = options.score;
+  if (!actor.visible || !poses.complete || !poses.naturalWidth || id === "red-string") return;
+  let painter = renderer.painters.get(actor.id);
+  if (!painter) {
+    painter = createSubjectPainter(options.variant.figureGround === "enhanced" ? renderer.lifted ??= liftedCopy(poses) : poses, id);
+    renderer.painters.set(actor.id, painter);
+  }
+  painter.paint(actor);
+  const { canvas } = painter, anchor = subjectAnchor(id), displayWidth = options.score.displayWidth * width * actor.scale, displayHeight = displayWidth * canvas.height / canvas.width;
   context.save();
   context.globalAlpha = actor.alpha;
   context.translate(actor.x * width, actor.y * height);
   context.rotate(actor.angle);
-  context.scale(actor.scaleX * spriteMirror(options.score.id, actor.facing), actor.scaleY);
-  if (options.score.id === "paper-moth" && actor.wing !== 0) {
-    for (const half of mothWingHalves(crop, actor.wing, anchor.x)) {
-      const halfWidth = half.widthFraction * displayWidth * half.scale;
-      context.drawImage(sheet, half.src.x, half.src.y, half.src.width, half.src.height, half.edge * displayWidth - (half.side < 0 ? halfWidth : 0), -displayHeight * anchor.y, halfWidth, displayHeight);
-    }
-  } else context.drawImage(sheet, crop.x, crop.y, crop.width, crop.height, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
-  context.restore();
-  if (options.score.id === "balcony-birds" && actor.wing !== 0) drawBirdWing(context, actor, displayWidth, width, height, options.variant.figureGround === "enhanced");
-}
-
-function drawBirdWing(context: CanvasRenderingContext2D, actor: SceneActorSnapshot, displayWidth: number, width: number, height: number, enhanced: boolean): void {
-  const colors = birdWingColors(enhanced);
-  const polygon = birdWingPolygon(actor, displayWidth, width, height);
-  context.save();
-  context.globalAlpha = actor.alpha;
-  for (const [points, color] of [[polygon.fill, colors.fill], [polygon.edge, colors.edge]] as const) {
-    context.fillStyle = color;
-    context.beginPath();
-    points.forEach((point, index) => { if (index === 0) context.moveTo(point.x, point.y); else context.lineTo(point.x, point.y); });
-    context.closePath();
-    context.fill();
-  }
+  context.scale(actor.scaleX * spriteMirror(id, actor.facing), actor.scaleY);
+  context.drawImage(canvas, -displayWidth * anchor.x, -displayHeight * anchor.y, displayWidth, displayHeight);
   context.restore();
 }
 
 function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): void {
   const actor = renderer.options.score.id === "red-string" ? state.actors.at(0) : undefined;
   if (!actor?.visible) return;
-  const curve = ropeCurve(interpolateActor(actor, state.interpolationAlpha), width, height, sceneMotionMode);
-  if (!renderer.ropePattern && renderer.ropeTexture.complete && renderer.ropeTexture.naturalWidth) renderer.ropePattern = context.createPattern(renderer.options.variant.figureGround === "enhanced" ? liftedCopy(renderer.ropeTexture) : renderer.ropeTexture, "repeat");
+  const points = ropePoints(interpolateActor(actor, state.interpolationAlpha), width, height, sceneMotionMode), thickness = ropeThickness(width), enhanced = renderer.options.variant.figureGround === "enhanced";
+  if (!renderer.ropePattern && renderer.ropeTexture.complete && renderer.ropeTexture.naturalWidth) renderer.ropePattern = context.createPattern(enhanced ? liftedCopy(renderer.ropeTexture) : renderer.ropeTexture, "repeat");
+  const trace = (offset: number): void => { context.beginPath(); points.forEach((point, index) => { if (index === 0) context.moveTo(point.x + offset, point.y + offset); else context.lineTo(point.x + offset, point.y + offset); }); context.stroke(); };
   context.save();
   context.globalAlpha = actor.alpha;
   context.lineCap = "round";
-  context.strokeStyle = renderer.ropePattern ?? "#d0504f";
-  context.lineWidth = ropeThickness(width);
+  context.lineJoin = "round";
+  context.lineWidth = thickness;
+  context.strokeStyle = "rgba(2, 4, 12, .4)";
+  trace(thickness * .5);
+  context.strokeStyle = renderer.ropePattern ?? ropeColor(enhanced);
+  trace(0);
+  const end = points.at(-1)!;
+  context.fillStyle = ropeColor(enhanced);
   context.beginPath();
-  context.moveTo(curve.start.x, curve.start.y);
-  context.quadraticCurveTo(curve.control.x, curve.control.y, curve.end.x, curve.end.y);
-  context.stroke();
+  context.arc(end.x, end.y, ropeKnotRadius(width), 0, Math.PI * 2);
+  context.fill();
   context.restore();
 }
 
-function drawSignature(context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number): void {
-  const signature = state.signatureEffect;
-  if (!signature || signature.kind === "slack-curve") return;
-  const x = signature.x * width;
-  const y = signature.y * height;
-  context.save();
-  context.globalAlpha = signature.alpha;
-  if (signature.kind === "reflected-ring") drawReflectedRing(context, x, y, width, height);
-  if (signature.kind === "perch-lights") drawPerchLights(context, x, y, width, height);
-  if (signature.kind === "folded-shadow") drawFoldedShadow(context, x, y, width, height);
-  if (signature.kind === "fern-shadow") drawFernShadow(context, x, y, width, height);
-  context.restore();
-}
-
-function drawReflectedRing(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {
-  context.strokeStyle = "#e6d5a3";
-  context.lineWidth = Math.max(2, width * 0.002);
-  context.beginPath();
-  context.ellipse(x, y, width * 0.075, height * 0.035, 0, 0, Math.PI * 2);
-  context.stroke();
-}
-
-function drawPerchLights(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {
-  context.fillStyle = "#f2c98f";
-  for (const offset of [-0.08, 0, 0.08]) {
+function drawContact(context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): void {
+  if (!state.contactMark) return;
+  for (const { x, y, radiusX, radiusY, alpha, color, line } of contactTraces(state.sceneId, state.contactMark, width, height, sceneMotionMode)) {
+    context.save();
+    context.globalAlpha = alpha;
     context.beginPath();
-    context.arc(x + width * offset, y + height * 0.1, Math.max(2, width * 0.003), 0, Math.PI * 2);
-    context.fill();
+    context.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+    if (line) { context.lineWidth = line; context.strokeStyle = color; context.stroke(); }
+    else { context.fillStyle = color; context.fill(); }
+    context.restore();
   }
-}
-
-function drawFoldedShadow(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {
-  context.fillStyle = "#17141a";
-  context.beginPath();
-  context.moveTo(x - width * 0.08, y + height * 0.08);
-  context.lineTo(x + width * 0.07, y + height * 0.04);
-  context.lineTo(x + width * 0.02, y + height * 0.13);
-  context.closePath();
-  context.fill();
-}
-
-function drawFernShadow(context: CanvasRenderingContext2D, x: number, y: number, width: number, height: number): void {
-  context.fillStyle = "#102016";
-  context.beginPath();
-  context.ellipse(x, y + height * 0.04, width * 0.1, height * 0.04, 0, 0, Math.PI * 2);
-  context.fill();
 }

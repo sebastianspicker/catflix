@@ -1,0 +1,39 @@
+/* The design in one place; docs/DESIGN.md explains the roles. */
+@font-face {
+  font-display: swap;
+  font-family: 'Archivo';
+  font-stretch: 62% 125%;
+  font-weight: 100 900;
+  src: url('./fonts/archivo-latin.woff2') format('woff2');
+}
+
+:root {
+  --purple: #c687f4; /* the room: page ground, dialog heads */
+  --ink: #080b20;    /* the screen: text, frames, player */
+  --lime: #8ee957;   /* the one main action */
+  --white: #fff;     /* reading, forms, records */
+  --red: #ff453a;    /* the watched dot, and nothing else */
+  --stop: #b13029;   /* stop, delete, warn */
+
+  --font: 'Archivo', system-ui, sans-serif;
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+
+  --text-xs: .8125rem;
+  --text-s: .9375rem;
+  --text-m: 1rem;
+  --text-l: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-shout: clamp(1.9rem, 4.6vw, 3.4rem);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 36px;
+  --s7: 64px;
+  --edge: max(clamp(18px, 4.6vw, 72px), (100vw - 1680px) / 2);
+
+  --line: 2px solid var(--ink);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}

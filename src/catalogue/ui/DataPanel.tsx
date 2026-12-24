@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type RefObject } from 'react';
 import { comparisonBaselineVariant } from '../../domain';
 import { useModalDialog } from '../../ui/useModalDialog';
 import { listContentManifests } from '../model';
+import { playHandoffLabel } from '../../ui/playHandoff';
 
 const pageSize = 50;
 type RecordStore = 'notes' | 'observations' | 'comparisons';
@@ -61,7 +62,7 @@ const endReasonLabel = (reason: string) => endReasonLabels[reason] ?? reason;
 const listSummary = (items: readonly string[]) => items.length ? items.join(', ') : 'None recorded';
 
 function LoadMore({ visible, total, onLoad }: { visible: number; total: number; onLoad: () => void }) {
-  return visible < total ? <button className="history-load" type="button" onClick={onLoad}>Load {pageSize} more</button> : null;
+  return visible < total ? <button className="history-load secondary-button" type="button" onClick={onLoad}>Load {pageSize} more</button> : null;
 }
 
 interface DeleteActions {
@@ -117,7 +118,7 @@ function ObservationHistory({ records, comparisons, visible, ...actions }: Delet
       <div><dt>Sound</dt><dd>{record.soundEnabled ? 'Sound: played' : 'Sound: muted'}</dd></div>
       <div><dt>Revision</dt><dd>{record.contentRevision}</dd></div>
       <div><dt>Safety event</dt><dd>{record.safetyEvent || 'None recorded'}</dd></div>
-      <div><dt>Physical-play handoff</dt><dd>{record.physicalPlayHandoff}</dd></div>
+      <div><dt>Real play afterwards</dt><dd>{playHandoffLabel(record.physicalPlayHandoff)}</dd></div>
       <div><dt>Raw note</dt><dd className="literal-note">{record.rawNote || 'No raw note recorded.'}</dd></div>
     </dl></details>
     <DeleteControl id={record.id} label="observation" name={`${sceneTitle(record.sceneId)}, ${displayDate(record.confirmedAt)}`} store="observations" {...actions} />
@@ -159,7 +160,7 @@ function ComparisonHistory({ records, history, visible, ...actions }: DeleteActi
   const observations = useMemo(() => new Map(history.observations.map((record) => [record.id, record])), [history.observations]);
   const notes = useMemo(() => new Map(history.notes.map((record) => [record.id, record])), [history.notes]);
   if (!records.length) return <p className="history-empty">No comparison runs are stored. A and B remain separate owner-started sessions.</p>;
-  return <ol className="record-list comparison-list">{records.slice(0, visible).map((record) => {
+  return <ol className="record-list">{records.slice(0, visible).map((record) => {
     const [sideA, sideB] = comparisonSides(record);
     return <li key={record.id}>
       <header><span>{displayDate(record.createdAt)}</span><strong>{sceneTitle(record.first.sceneId)}</strong><small>{record.changedDimension} comparison</small></header>
@@ -283,9 +284,8 @@ export function DataPanel(props: DataPanelProps) {
   const { history, loadState, storageStatus, onClose } = props;
   const controller = useDataPanelController(props);
   const storageDegraded = storageStatus.mode === 'degraded';
-  return <div className="modal-backdrop" role="presentation"><section ref={controller.dialogRef} className="data-dialog" role="dialog" aria-modal="true" aria-labelledby="data-title" tabIndex={-1}>
-    <button className="icon-button dialog-close" type="button" aria-label="Close local data" disabled={controller.importPending || controller.pendingKey !== null} onClick={onClose}>×</button>
-    <p className="section-index">On this device</p><h2 id="data-title">Your local record</h2>
+  return <div className="modal-backdrop" role="presentation"><section ref={controller.dialogRef} className="dialog data-dialog" role="dialog" aria-modal="true" aria-labelledby="data-title" tabIndex={-1}>
+    <header className="dialog-head"><button className="dialog-close" type="button" aria-label="Close local data" disabled={controller.importPending || controller.pendingKey !== null} onClick={onClose}>×</button><h2 id="data-title">Your local record</h2><p>On this device</p></header>
     <p className="plain-language">Catflix has no account, server, analytics, or cloud sync. {loadState === 'complete' ? `${counted(history.observations.length, 'observation')}, ${counted(history.notes.length, 'legacy note')}, and ${counted(history.comparisons.length, 'comparison')} are ${storageDegraded ? 'kept only until this page closes' : 'stored in this browser profile'}.` : null}</p>
     {loadState === 'pending' ? <p className="plain-language" role="status">Loading your records…</p> : null}
     {storageDegraded ? <p className="plain-language" role="alert">Local storage could not be opened. Records saved earlier are not shown here, and nothing was deleted. Close other Catflix tabs, then reload the page.</p> : null}
@@ -293,7 +293,7 @@ export function DataPanel(props: DataPanelProps) {
     {history.damaged > 0 || controller.exportRefused ? <DamagedRecords count={history.damaged} confirming={controller.confirming} cancelled={controller.cancelled} pendingKey={controller.pendingKey} onAskDelete={controller.askDelete} onCancelDelete={controller.cancelDelete} onDelete={controller.deleteDamaged} /> : null}
     <DataActions degraded={storageDegraded} pending={controller.importPending} inputRef={controller.inputRef} onExport={controller.exportFile} />
     <p className="import-status" role="status">{controller.status}</p>
-    <details className="recovery-export"><summary>Recovery export</summary><p>A normal export holds up to 5 MiB and a limited number of records. The recovery export keeps every stored record, including damaged ones. It may not import again. Keep a copy before you delete records.</p><button type="button" disabled={storageDegraded || controller.importPending} onClick={() => { void controller.recoveryFile(); }}>Download recovery JSON</button></details>
+    <details className="recovery-export"><summary>Recovery export</summary><p>A normal export holds up to 5 MiB and a limited number of records. The recovery export keeps every stored record, including damaged ones. It may not import again. Keep a copy before you delete records.</p><button className="secondary-button" type="button" disabled={storageDegraded || controller.importPending} onClick={() => { void controller.recoveryFile(); }}>Download recovery JSON</button></details>
     <input ref={controller.inputRef} className="visually-hidden" type="file" accept="application/json,.json" aria-label="Choose Catflix JSON import file" tabIndex={-1} onChange={(event) => { void controller.previewFile(event.target.files?.[0]); }} />
     {controller.preview ? <ImportPreview preview={controller.preview} pending={controller.importPending} onCancel={() => { controller.setPreview(null); controller.setStatus('Import cancelled. Existing local records were not changed.'); }} onConfirm={controller.confirmImport} /> : null}
     {loadState === 'complete' ? <>

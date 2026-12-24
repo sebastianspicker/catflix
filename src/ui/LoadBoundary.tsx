@@ -13,7 +13,7 @@ export function LoadFailure({ title, onBack }: { title: string; onBack?: () => v
   return <main className="load-failure" role="alert">
     <h1>{title}</h1>
     <p>Check the connection, then reload the page.</p>
-    <button type="button" onClick={() => { window.location.reload(); }}>Reload page</button>
-    {onBack ? <button type="button" onClick={onBack}>Back to scenes</button> : null}
+    <button className="primary-button" type="button" onClick={() => { window.location.reload(); }}>Reload page</button>
+    {onBack ? <button className="secondary-button" type="button" onClick={onBack}>Back to scenes</button> : null}
   </main>;
 }

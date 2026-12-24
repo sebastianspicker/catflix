@@ -34,6 +34,28 @@ versioning once a release is tagged.
 
 ### Changed
 
+- A new look for the whole site: a wordmark and an eye icon, the Archivo typeface
+  served with the site, one set of colour roles, and rings that mark something to
+  watch. One scene leads the catalogue, a different one each day.
+- Catflix can be added to the Home Screen with its own icon
+- Clearer wording in the setup, the player, the observation form, the curator and
+  the scene notes
+- Scene content revision `2026.12.24.1`. Every seeded run changes again, and the
+  first half of an A/B comparison recorded with an earlier revision can no longer
+  be completed.
+  - Animals move with their own bodies: the beetle walks on six legs, the koi
+    swims with its tail, the bird beats a real wing, and the moth folds its wings
+    without shrinking its body. The string carries a slow wave and ends in a knot.
+  - The koi, the beetle and the string move faster, because their old speeds were
+    close to the slowest movement cats detect in laboratory tests. The authored
+    top speed of the bird and the moth is unchanged, and long pauses stay.
+  - The moth and the beetle are brighter against their backgrounds.
+  - Resting animals make small movements: a tilted head, a twitching antenna, a
+    wing that half folds. None in low motion or in the finale.
+  - A touched animal holds still for a moment before it moves away, and the touch
+    leaves a small fading trace.
+  - Wing, water, paper, leaf and fabric sounds are longer and cover a wider range
+    of pitches. They are no louder than before.
 - Scene content revision `2026.12.22.1`. Every seeded run changes, and the
   first half of an A/B comparison recorded with an earlier revision can no
   longer be completed.

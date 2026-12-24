@@ -46,7 +46,7 @@ export const createSceneSimulationEngine = (score: SceneScore, audio: EncounterA
   }
   function touch(point: { x: number; y: number }, timestampMs = elapsedMs) { const contact = contacts.touch(score, preferences, actors, elapsedMs, point, timestampMs, () => random.next()); pendingEvents.push(...contact.events); return contact.result; }
   function snapshot(): SceneSnapshot {
-    return sceneSnapshot({ score, elapsedMs, forcedRestUntilMs: contacts.state.forcedRestUntilMs, actors, soundEvents, frameEvents, pendingEvents, reminder: contacts.state.reminder, interpolationAlpha: clock.alpha });
+    return sceneSnapshot({ score, elapsedMs, forcedRestUntilMs: contacts.state.forcedRestUntilMs, actors, soundEvents, frameEvents, pendingEvents, reminder: contacts.state.reminder, interpolationAlpha: clock.alpha, latestContact: contacts.state.latest });
   }
   function dismissReminder(): SceneSnapshot { contacts.dismissReminder(); return snapshot(); }
   return { score, variants, advance, touch, snapshot, dismissReminder };

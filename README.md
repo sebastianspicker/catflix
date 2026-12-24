@@ -68,11 +68,11 @@ flowchart LR
 
 | Scene | Length | Note |
 | --- | --- | --- |
-| Balcony Birds at Dusk | 1:45 | Perch, passage, occlusion, visible rest |
-| Koi in Slow Motion | 2:00 | Long curves with a calm-water finale |
-| Paper Moth at Midnight | 1:30 | Flutter passages with long landings |
-| Beetle Beneath the Fern | 1:35 | Fern-margin crossings and shelter |
-| The Red String Incident | 1:40 | Bounded tension and slack passages |
+| Balcony Birds at Dusk | 1:45 | Short flights between long sits |
+| Koi in Slow Motion | 2:00 | Long curves, then still water |
+| Paper Moth at Midnight | 1:30 | A flutter, then a long landing |
+| Beetle Beneath the Fern | 1:35 | Short runs from fern to fern |
+| The Red String Incident | 1:40 | A slow pull, then slack |
 
 Each scene is a finite, supervised encounter, not a loop: it plays through
 once and stops. For the reasoning behind that design — and why Catflix
@@ -237,6 +237,8 @@ automatic; pushes and human-authored pull requests do not publish the app.
 - [What the science says about cats and screens](docs/research/feline-perception.md)
   and the [evidence ledger](docs/research/evidence-ledger.csv) — the
   research sources behind Catflix's rules.
+- [Design guide](docs/DESIGN.md) — logo, colours, type, and how the scenes
+  move and sound.
 - [Screenshots](docs/SCREENSHOTS.md) — the checked-in surface gallery.
 - [Security policy](SECURITY.md) — how private local records and security
   reports are handled.
@@ -250,7 +252,7 @@ automatic; pushes and human-authored pull requests do not publish the app.
 
 Catflix's software and original project documentation are available under
 the [MIT License](LICENSE). The license does not grant rights in the
-bundled visual assets; see [NOTICE.md](NOTICE.md).
+Catflix logo or the bundled visual assets; see [NOTICE.md](NOTICE.md).
 
 ## Glossary
 

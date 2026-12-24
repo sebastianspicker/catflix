@@ -1,6 +1,6 @@
 import type { MutableActor } from "./actorFactory";
 import type { ActorMotionContext, MotionStrategy, SettleStrategy } from "./motionTypes";
-import { accelerateAndMove, advancePoseBySpeed, aheadOf, sideView, steer, turnToward, withDart } from "./motionMath";
+import { accelerateAndMove, aheadOf, easeToward, restGesture, steer, turnToward, withDart } from "./motionMath";
 import { clamp } from "./simulationMath";
 import { isLowMotion } from "./simulationTiming";
 import type { SceneScore } from "../../domain";
@@ -16,8 +16,11 @@ export const advanceBird: MotionStrategy = (actor, time, deltaSeconds, reducedSc
   // one), so take-off and landing stay a single constant-acceleration ramp rather than a re-eased
   // target; the hop's own vertical arc below is still a clean parabola.
   const cruise = context.score.baseSpeed * mode.speedScale * reducedScale;
-  const speed = accelerateAndMove(actor, reversing ? cruise * .5 : withDart(actor, time, behavior, cruise, context), deltaSeconds, context.score);
-  Object.assign(actor, birdPresentationFor({ actor, mode, motion, progress, time, deltaSeconds, speed, maxSpeed: context.score.maxSpeed, reducedScale, lowMotion, settled }));
+  accelerateAndMove(actor, reversing ? cruise * .5 : withDart(actor, time, behavior, cruise, context), deltaSeconds, context.score);
+  Object.assign(actor, birdPresentationFor({ actor, mode, motion, time, maxSpeed: context.score.maxSpeed, lowMotion, settled }));
+  beatWing(actor, mode.flight === 1 || mode.perch === 1 && !settled && actor.anchorY - actor.y > .02, time, deltaSeconds, lowMotion);
+  actor.lift = Math.max(0, actor.anchorY - actor.y);
+  if (settled) actor.gestureTarget = restGesture(actor, time, context);
 };
 
 /** A bird that must rest comes down to its perch first, wings beating, and only then sits. */
@@ -25,18 +28,23 @@ export const settleBird: SettleStrategy = (actor, deltaSeconds, context) => {
   const speed = accelerateAndMove(actor, 0, deltaSeconds, context.score), landed = sinkToPerch(actor, deltaSeconds, context);
   levelOut(actor, deltaSeconds, context.score);
   const sitting = landed && speed < .004, airborne = Math.abs(actor.anchorY - actor.y) > .02;
-  actor.wing = sitting || !airborne ? 0 : isLowMotion(context.preferences) ? .5 : flapAt(context.elapsedMs + actor.phase);
-  actor.stretchX = sideView(actor).narrow; actor.angle = isLowMotion(context.preferences) ? 0 : tiltOf(actor, context.score.maxSpeed);
+  beatWing(actor, !sitting && airborne, context.elapsedMs + actor.phase, deltaSeconds, isLowMotion(context.preferences)); actor.lift = Math.max(0, actor.anchorY - actor.y);
+  actor.angle = isLowMotion(context.preferences) ? 0 : tiltOf(actor, context.score.maxSpeed);
   return sitting;
 };
 
 type BirdMode = { perch: number; hop: number; flight: 0 | 1; speedScale: number; yTurn: number; responsiveness: number };
 type BirdMotion = { hopArc: number; desiredY: number };
-type BirdPresentationInput = { actor: MutableActor; mode: BirdMode; motion: BirdMotion; progress: number; time: number; deltaSeconds: number; speed: number; maxSpeed: number; reducedScale: number; lowMotion: boolean; settled: boolean };
+type BirdPresentationInput = { actor: MutableActor; mode: BirdMode; motion: BirdMotion; time: number; maxSpeed: number; lowMotion: boolean; settled: boolean };
 
-/** Beak up when climbing. The picture is mirrored for a bird facing left, so its tilt is mirrored too. */
-const tiltOf = (actor: MutableActor, maxSpeed: number): number => (actor.vx < 0 ? -1 : 1) * clamp((actor.vy * actor.currentSpeed + actor.sinkSpeed) / maxSpeed * .5, -.13, .13);
-const flapAt = (time: number): number => Math.sin(time / 1000 * Math.PI * 2 * 5);
+/** Beak up when climbing. */
+const tiltOf = (actor: MutableActor, maxSpeed: number): number => clamp((actor.vy * actor.currentSpeed + actor.sinkSpeed) / maxSpeed * .5, -.13, .13);
+/** The wing opens over a few beats, beats five times a second, and folds again at rest; in low motion it is held half raised. */
+const beatWing = (actor: MutableActor, flying: boolean, time: number, deltaSeconds: number, lowMotion: boolean): void => {
+  actor.effort = easeToward(actor.effort, flying ? 1 : 0, 9, deltaSeconds);
+  if (!flying && actor.effort < .03) actor.effort = 0;
+  actor.wing = actor.effort * (lowMotion ? .4 : .5 - .5 * Math.cos(time / 1000 * Math.PI * 2 * 5));
+};
 
 const birdMotionFor = (mode: BirdMode, actor: MutableActor, progress: number, lowMotion: boolean): BirdMotion => {
   const hopArc = mode.hop * (lowMotion ? 0 : 4 * progress * (1 - progress));
@@ -70,25 +78,18 @@ const steerBird = (actor: MutableActor, desiredY: number, deltaSeconds: number, 
   return reversing;
 };
 
-const birdPresentationFor = ({ actor, mode, motion, progress, time, deltaSeconds, speed, maxSpeed, reducedScale, lowMotion, settled }: BirdPresentationInput): Pick<MutableActor, "angle" | "stretchX" | "stretchY" | "scale" | "motionEnergy" | "propulsion" | "posePhase" | "state" | "wing"> => {
+const birdPresentationFor = ({ actor, mode, motion, time, maxSpeed, lowMotion, settled }: BirdPresentationInput): Pick<MutableActor, "angle" | "stretchX" | "stretchY" | "scale" | "state"> => {
   const pulse = lowMotion ? 0 : Math.sin(time * .019) * mode.flight;
-  // Renderer wing: 5 Hz flap in flight, one half-flick on a hop, open and steady in low motion, 0 when perched.
-  const flap = mode.flight ? lowMotion ? .5 : flapAt(time) : mode.hop && !lowMotion ? Math.sin(progress * Math.PI) : 0;
   return {
-    wing: flap,
-    angle: lowMotion ? 0 : tiltOf(actor, maxSpeed), stretchX: (1 + pulse * .035) * sideView(actor).narrow, stretchY: 1 - pulse * .055,
-    scale: actor.baseScale * (1 + motion.hopArc * .035 + mode.flight * .045), motionEnergy: clamp(speed / maxSpeed + Math.abs(pulse) * .35, 0, 1), propulsion: mode.flight ? Math.abs(pulse) : motion.hopArc,
-    // Wingbeat cadence tracks actual flight speed instead of wall time. The reference speed scales
-    // with reducedScale too, so low motion mode's slower cruise still spans the same relative part
-    // of the cadence curve rather than saturating at its floor and reverting to a fixed rate.
-    posePhase: mode.flight ? advancePoseBySpeed(actor.posePhase, deltaSeconds, speed, maxSpeed * .55 * reducedScale, lowMotion ? .45 : 1.35) : actor.posePhase,
+    angle: lowMotion ? 0 : tiltOf(actor, maxSpeed), stretchX: 1 + pulse * .035, stretchY: 1 - pulse * .055,
+    scale: actor.baseScale * (1 + motion.hopArc * .035 + mode.flight * .045),
     state: mode.perch && settled && actor.currentSpeed <= .01 ? "paused" : "moving",
   };
 };
 
 const birdModes: Record<string, BirdMode> = {
   perching: { perch: 1, hop: 0, flight: 0, speedScale: 0, yTurn: 9, responsiveness: 6 },
-  hopping: { perch: 0, hop: 1, flight: 0, speedScale: .95, yTurn: 9, responsiveness: 6 },
+  hopping: { perch: 0, hop: 1, flight: 0, speedScale: 1.4, yTurn: 9, responsiveness: 6 },
   flying: { perch: 0, hop: 0, flight: 1, speedScale: 2.35, yTurn: 5, responsiveness: 2.6 },
   reappearing: { perch: 0, hop: 0, flight: 1, speedScale: 2.35, yTurn: 5, responsiveness: 2.6 },
 };

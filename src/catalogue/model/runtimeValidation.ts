@@ -19,7 +19,6 @@ export function sceneRuntimeErrors(scene: AuthoredScene): string[] {
     ["At least one behaviour is required.", runtime.behaviors.length > 0],
     ["A behaviour does not belong to this scene.", runtime.behaviors.every((behavior) => performedStates[scene.id].includes(behavior.state))],
     ["Every behaviour needs a positive, ordered duration range.", runtime.behaviors.every((behavior) => isRange(behavior.durationMs))],
-    ["Every behaviour needs pose frames from 0 to 7.", runtime.behaviors.every((behavior) => behavior.poseFrames.length > 0 && behavior.poseFrames.every((frame) => Number.isInteger(frame) && frame >= 0 && frame <= 7))],
     ["The number of animals must be a whole number of at least 1.", isRange(runtime.actorCount) && [...runtime.actorCount, runtime.lowMotionOverride.actorCount].every((count) => Number.isInteger(count) && count >= 1)],
     ["Speeds and acceleration must be positive, and the base speed at most the maximum.", [runtime.baseSpeed, runtime.maxSpeed, runtime.maxAcceleration, runtime.lowMotionOverride.travelScale].every(isPositive) && runtime.baseSpeed <= runtime.maxSpeed],
     ["Sizes must be positive shares of the scene.", [runtime.displayWidth, runtime.subjectHitRadius, runtime.body.halfWidth, runtime.body.halfHeight].every((size) => isPositive(size) && size <= 1)],

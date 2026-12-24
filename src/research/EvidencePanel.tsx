@@ -24,10 +24,12 @@ export function EvidencePanel({ initialTheme, onClose }: EvidencePanelProps) {
 
   return (
     <div className="modal-backdrop">
-      <section ref={dialogRef} className="evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="evidence-dialog-title" tabIndex={-1}>
-        <button className="icon-button dialog-close" type="button" aria-label="Close scientific evidence" onClick={onClose}>×</button>
-        <p className="section-index">Scientific basis / Search closed 29 July 2026</p>
-        <h2 id="evidence-dialog-title">What the evidence supports</h2>
+      <section ref={dialogRef} className="dialog evidence-dialog" role="dialog" aria-modal="true" aria-labelledby="evidence-dialog-title" tabIndex={-1}>
+        <header className="dialog-head">
+          <button className="dialog-close" type="button" aria-label="Close scientific evidence" onClick={onClose}>×</button>
+          <h2 id="evidence-dialog-title">What the evidence supports</h2>
+          <p>Literature search closed on 29 July 2026</p>
+        </header>
         <p className="evidence-method">{evidenceMethodNote}</p>
 
         <div className="evidence-topics">
@@ -44,7 +46,7 @@ export function EvidencePanel({ initialTheme, onClose }: EvidencePanelProps) {
                   <div><span>What this supports</span><p>{theme.supports}</p></div>
                   <div><span>What this does not show</span><p>{theme.doesNotShow}</p></div>
                 </div>
-                <p className="evidence-long-summary">{theme.longSummary}</p>
+                <p>{theme.longSummary}</p>
                 <div className="evidence-sources">
                   <span>Selected studies</span>
                   <ul>{theme.sources.map((source) => <li key={source.id}><a href={source.url} target="_blank" rel="noreferrer"><b>{source.id}</b> {source.title} ({source.year})<span className="visually-hidden">, opens in a new tab</span></a></li>)}</ul>
@@ -56,7 +58,7 @@ export function EvidencePanel({ initialTheme, onClose }: EvidencePanelProps) {
 
         <footer className="evidence-dialog-footer">
           <p>The full record includes the review method, decision table, metadata contract, limitations, and all 60 references.</p>
-          <a href={publicUrl('/research')}>Read the complete research record</a>
+          <a className="secondary-button" href={publicUrl('/research')}>Read the complete research record</a>
         </footer>
       </section>
     </div>

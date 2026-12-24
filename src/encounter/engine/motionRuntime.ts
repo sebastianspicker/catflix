@@ -1,9 +1,9 @@
 import type { AnimationState } from "../../domain";
 import type { MutableActor } from "./actorFactory";
 import type { ActorMotionContext, MotionStrategy } from "./motionTypes";
-import { keepInsideFrame, turnToward } from "./motionMath";
+import { easeToward, keepInsideFrame, turnToward } from "./motionMath";
 import { clamp, normalize } from "./simulationMath";
-import { behaviorAt, isLowMotion, poseProgressFor, sceneBeatAt } from "./simulationTiming";
+import { behaviorAt, isLowMotion, sceneBeatAt } from "./simulationTiming";
 import { sceneAnimationState } from "./simulationAnimation";
 
 /** The authored behaviour at this instant; invitation and rest beats override it with the beat's resting state so strategies settle instead of freezing. */
@@ -27,11 +27,26 @@ export const advanceAuthoredActor = (strategy: MotionStrategy, actor: MutableAct
   if (actor.turnTarget) turnToward(actor, actor.turnTarget.x, actor.turnTarget.y, deltaSeconds, TURN_RATE, context.score);
   strategy(actor, time, deltaSeconds, reducedScale, performed.behavior, performed.progress, context);
   keepInsideFrame(actor, deltaSeconds, context.score);
-  finishStep(actor, context);
+  finishStep(actor, deltaSeconds, context);
 };
-export const finishStep = (actor: MutableActor, context: ActorMotionContext): void => {
+/** A bird turns around in a quarter of a second, however slowly its path bends. */
+const TURN_AROUND_SECONDS = .25;
+const turnAround = (actor: MutableActor, deltaSeconds: number): void => {
+  const heading = actor.vx < 0 ? -1 : 1, change = deltaSeconds * 2 / TURN_AROUND_SECONDS;
+  actor.side += clamp(heading - actor.side, -change, change);
+  actor.facing = actor.side < 0 ? -1 : 1;
+  actor.stretchX *= Math.max(.12, Math.sin(Math.abs(actor.side) * Math.PI / 2));
+  // The picture is mirrored for a bird facing left, so its tilt is mirrored too.
+  actor.angle *= actor.facing;
+};
+export const finishStep = (actor: MutableActor, deltaSeconds: number, context: ActorMotionContext): void => {
   const { containment } = context.score;
-  actor.facing = actor.vx < 0 ? -1 : 1; actor.x = clamp(actor.x, containment.minX, containment.maxX); actor.y = clamp(actor.y, containment.minY, containment.maxY);
+  // A gesture that is cut short, by a contact or the finale, ends softly instead of snapping back.
+  actor.gesture = easeToward(actor.gesture, actor.gestureTarget, 16, deltaSeconds);
+  if (actor.gestureTarget === 0 && Math.abs(actor.gesture) < .002) actor.gesture = 0;
+  if (context.sceneId === "paper-moth") actor.wing = Math.max(actor.wing, Math.abs(actor.gesture) * .34);
+  if (context.sceneId === "balcony-birds") turnAround(actor, deltaSeconds); else actor.facing = actor.vx < 0 ? -1 : 1;
+  actor.x = clamp(actor.x, containment.minX, containment.maxX); actor.y = clamp(actor.y, containment.minY, containment.maxY);
 };
 /** A 650 ms eased crouch after contact: lower and slightly wider, never larger. */
 export const applyCrouch = (actor: MutableActor, elapsedMs: number): void => {
@@ -42,10 +57,8 @@ export const applyCrouch = (actor: MutableActor, elapsedMs: number): void => {
 };
 /** Copies the step's result into the fields renderers read. `shown` replaces the authored behaviour while an actor settles or rests. */
 export const syncRendererFields = (actor: MutableActor, context: ActorMotionContext, shown?: AnimationState): void => {
-  actor.alpha = actor.opacity; actor.scaleX = actor.stretchX; actor.scaleY = actor.stretchY; actor.depth = 2 + actor.y;
+  actor.scaleX = actor.stretchX; actor.scaleY = actor.stretchY; actor.depth = 2 + actor.y;
   const performed = performedBehaviorFor(actor, context), behavior = context.score.behaviors.find((item) => item.state === shown) ?? performed.behavior;
   actor.stateProgress = context.sceneId === "red-string" ? actor.propulsion : performed.progress;
-  const poseProgress = poseProgressFor(context.sceneId, behavior.state, performed.progress, actor.posePhase);
-  actor.poseFrame = behavior.poseFrames.at(Math.min(behavior.poseFrames.length - 1, Math.floor(poseProgress * behavior.poseFrames.length))) ?? 0;
   actor.animationState = shown ?? (actor.state === "moving" ? behavior.state : sceneAnimationState(context.sceneId, actor.state));
 };

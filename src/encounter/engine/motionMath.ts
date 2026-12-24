@@ -20,15 +20,25 @@ export const easeInOut = (progress: number, rampIn: number, rampOut: number): nu
  *  single jittery term, so wing wobble stays smooth while remaining unpredictable-looking. */
 export const seededNoise = (seconds: number, seed: number, terms: readonly (readonly [frequency: number, weight: number])[]): number =>
   terms.reduce((sum, [frequency, weight], index) => sum + Math.sin(seconds * frequency + seed * (index + 1) * 2.3) * weight, 0);
-/** Advances a pose cadence by actual travel speed rather than wall time, so gait or wingbeat frame
- *  changes track how far the actor has moved instead of drifting at a fixed rate while it is slow. */
-export const advancePoseBySpeed = (posePhase: number, deltaSeconds: number, speed: number, referenceSpeed: number, baseCadence: number): number => {
-  const cadence = baseCadence * clamp(speed / Math.max(referenceSpeed, Number.EPSILON), .35, 1.6);
-  return (posePhase + deltaSeconds * cadence) % 1;
+/** Advances a wingbeat by actual travel speed rather than wall time, so it never drifts at a fixed rate while the actor is slow. */
+export const advanceBeatBySpeed = (beat: number, deltaSeconds: number, speed: number, referenceSpeed: number, baseCadence: number): number =>
+  (beat + deltaSeconds * baseCadence * clamp(speed / Math.max(referenceSpeed, Number.EPSILON), .35, 1.6)) % 1;
+/** Moves a value towards its target by a share per second, without overshooting. */
+export const easeToward = (value: number, target: number, rate: number, deltaSeconds: number): number => value + (target - value) * Math.min(1, rate * deltaSeconds);
+/** How fast an actor travels on screen, in scene widths per second. */
+export const screenSpeed = (actor: Pick<MutableActor, "vx" | "vy">, speed: number): number => speed * Math.hypot(actor.vx, actor.vy / SCENE_ASPECT);
+const GESTURE_SLOT_MS = 2_400, GESTURE_MS = 340;
+/** A resting animal is seldom quite still: in most slots it makes one small, short movement. None in low motion or while a contact still calms the scene. */
+export const restGesture = (actor: MutableActor, time: number, context: ActorMotionContext): number => {
+  if (isLowMotion(context.preferences) || context.elapsedMs < actor.calmUntilMs) return 0;
+  const seed = Math.floor(time / GESTURE_SLOT_MS) * 3.1 + actor.turnBias * 11.3;
+  if (seeded01(seed) < .25) return 0;
+  const start = 200 + seeded01(seed + 1) * (GESTURE_SLOT_MS - GESTURE_MS - 400), progress = clamp((time % GESTURE_SLOT_MS - start) / GESTURE_MS, 0, 1);
+  return (seeded01(seed + 2) < .5 ? -1 : 1) * Math.sin(progress * Math.PI);
 };
-export const turnToward = (actor: MutableActor, desiredX: number, desiredY: number, deltaSeconds: number, responsiveness: number, score: SceneScore): void => {
+export const turnToward = (actor: MutableActor, desiredX: number, desiredY: number, deltaSeconds: number, responsiveness: number, score: SceneScore, urgency = 1): void => {
   const desired = normalize(desiredX, desiredY), currentAngle = Math.atan2(actor.vy, actor.vx), desiredAngle = Math.atan2(desired.y, desired.x), angularDifference = Math.atan2(Math.sin(desiredAngle - currentAngle), Math.cos(desiredAngle - currentAngle));
-  const maximumTurn = Math.min(responsiveness * deltaSeconds, score.maxAcceleration * .62 * deltaSeconds / Math.max(actor.currentSpeed, .012));
+  const maximumTurn = Math.min(responsiveness * deltaSeconds, score.maxAcceleration * .62 * urgency * deltaSeconds / Math.max(actor.currentSpeed, .012));
   const nextAngle = currentAngle + clamp(angularDifference, -maximumTurn, maximumTurn); actor.vx = Math.cos(nextAngle); actor.vy = Math.sin(nextAngle);
 };
 /** A scene's own steering. It waits while a contact or leaving cover is turning the actor. */
@@ -59,12 +69,13 @@ export const accelerateAndMove = (actor: MutableActor, targetSpeed: number, delt
 };
 export const aheadOf = (actor: MutableActor): Point => ({ x: actor.x + actor.vx * actor.currentSpeed * .7, y: actor.y + actor.vy * actor.currentSpeed * .7 });
 export const keepInsideFrame = (actor: MutableActor, deltaSeconds: number, score: SceneScore): void => {
-  const { minX, maxX, minY, maxY } = score.containment, margin = .04;
+  const { minX, maxX, minY, maxY } = score.containment, margin = .06;
   // Where the actor would be shortly: a fast one needs more room to turn.
   const { x, y } = aheadOf(actor); let avoidX = actor.vx, avoidY = actor.vy;
   if (x < minX + margin) avoidX += (minX + margin - x) * 24; if (x > maxX - margin) avoidX -= (x - maxX + margin) * 24;
   if (y < minY + margin) avoidY += (minY + margin - y) * 24; if (y > maxY - margin) avoidY -= (y - maxY + margin) * 24;
-  turnToward(actor, avoidX, avoidY, deltaSeconds, 5.5, score);
+  // Tighter than any other turn: a goal beyond the edge must not cancel this one out.
+  turnToward(actor, avoidX, avoidY, deltaSeconds, 5.5, score, 2.4);
 };
 // The centre, an inner ring and an outer ring of the body.
 const bodySamples: readonly Point[] = [{ x: 0, y: 0 }, ...[.5, .85].flatMap((radius, ring) => Array.from({ length: 6 }, (_, index) => ({ x: Math.cos((index + ring / 2) * Math.PI / 3) * radius, y: Math.sin((index + ring / 2) * Math.PI / 3) * radius })))];

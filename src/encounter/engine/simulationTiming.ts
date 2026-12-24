@@ -1,12 +1,7 @@
-import type { AnimationState, EncounterBeat, SceneId, SceneScore, SimulationPreferences } from "../../domain";
+import type { EncounterBeat, SceneScore, SimulationPreferences } from "../../domain";
 import { clamp } from "./simulationMath";
 
 export const isLowMotion = (preferences: SimulationPreferences): boolean => preferences.sceneMotionMode === "low";
-
-export function poseProgressFor(sceneId: SceneId, state: AnimationState, progress: number, posePhase: number): number {
-  const usePosePhase = sceneId === "koi-pool" || sceneId === "paper-moth" && state !== "landed" || sceneId === "beetle-under-the-fern" && state === "crawling" || sceneId === "balcony-birds" && state === "flying";
-  return usePosePhase ? posePhase : progress;
-}
 
 type SceneBehavior = SceneScore["behaviors"][number];
 export const behaviorSegments = (score: SceneScore, cycle: number, continuous: boolean, seedPhase = 0): { behavior: SceneBehavior; duration: number }[] => score.behaviors.map((behavior, index) => {

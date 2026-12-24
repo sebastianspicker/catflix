@@ -1,13 +1,13 @@
 # Visual asset provenance
 
 This is the public provenance record for the visual assets in content revision
-`2026.12.22.1`.
+`2026.12.24.1`.
 
 ## How these were made
 
 - Creator: Catflix studio.
 - Generation provider and tool: OpenAI built-in image generation, used for the independently generated visual sources.
-- Dates: the visual sources were rebuilt on 12 August 2026; the koi was repaired on 22 December 2026. The generation date of each source is not recorded.
+- Dates: the visual sources were rebuilt on 12 August 2026; the koi was repaired on 22 December 2026; the bird, moth and beetle were cut into parts on 24 December 2026. The generation date of each source is not recorded.
 - Model: not recorded.
 - Inputs: no earlier Catflix poster, background, pose sheet, or other image was recorded as an input or reference.
 - Real people: these are synthetic assets, and no real-person source or reference is recorded. That does not establish that an image can't resemble a person, and it doesn't settle any third-party-rights question.
@@ -17,7 +17,9 @@ This is the public provenance record for the visual assets in content revision
 The authored catalogue records these transformations:
 
 - Poster masters combine independent environment and subject sources locally; the browser formats are encoded locally from those masters.
-- Pose sheets have a flat matte removed locally and despill applied, then assemble restrained RGBA transform variants.
+- Animal sheets have a flat matte removed locally and despill applied. The koi sheet assembles restrained RGBA transform variants; the app draws its first cell and bends it while the fish swims.
+- The bird, moth and beetle are cut locally into movable parts (body, head, tail, wings, legs, antennae). Card hidden behind another part was filled in locally with matching colour and grain.
+- The moth and beetle have their luminance lifted locally for dim-room figure-ground separation, in the part sheets and in the posters. The beetle poster was composed again from its background and the lifted parts.
 - Background plates are locally cropped and encoded as 1920 by 1080 WebP runtime masters.
 - The red-string tile is built locally from original geometric cord strokes.
 - The white body of the koi was lost when its matte was removed. It was repainted locally on 22 December 2026 inside a hand-traced outline, using the fish's own remaining colours, and the koi poster was composed again from the background and the repaired fish.
@@ -35,22 +37,22 @@ WebP and AVIF encodings.
 | `balcony-birds-master-v3` | `assets/masters/posters/balcony-birds.png` | `83a17165033875331cb85b36ab2662ee15b4088f6732277b2ea0cda21d03d7a6` |
 | `balcony-birds-webp-v3` | `/assets/balcony-birds.webp` | `bc4266baad78155bdf4a05c8f5094e5904bf107d393405d7c37b1c9e6c10a437` |
 | `balcony-birds-avif-v3` | `/assets/balcony-birds.avif` | `c7ba2533d62ab06dc31623ab58516202a8863782833211fb2c70489241d5c0ef` |
-| `balcony-birds-poses-v3` | `/assets/scenes/v2/balcony-birds-poses.png` | `96209758ae7710c075fa143b70f59c1c23b2dcef4d514f6c09e7f3727188e22e` |
+| `balcony-birds-parts-v4` | `/assets/scenes/v2/balcony-birds-parts.png` | `42188e5afd1948b0529d340c187c0c09e5458e68704fd4dc818ddc21e9f2467b` |
 | `balcony-birds-background-v3` | `/assets/scenes/v2/balcony-birds-background.webp` | `e1c4deb6e9439e3461e1a26f8447a894d617bb6c3aca1dfee82838ab1ba20034` |
 | `koi-pool-master-v4` | `assets/masters/posters/koi.png` | `b8384f8c85b3ac5da0345917488a600479233e4f711f53d59aaff763807ef005` |
 | `koi-webp-v4` | `/assets/koi.webp` | `47afde5752d6ff1b560a10f72ef3af9f05718a0e34a07b110bd2c4ee14141521` |
 | `koi-avif-v4` | `/assets/koi.avif` | `a6b5773ca4828b9aa7f28c22810d1bdadb58c6de2e27e900f4f70091c57ded44` |
 | `koi-pool-poses-v5` | `/assets/scenes/v2/koi-pool-poses.png` | `c6ebe9338135dcbd3631ad46daca09210fdf6014a9016c32518e49bac3190c0b` |
 | `koi-pool-background-v3` | `/assets/scenes/v2/koi-pool-background.webp` | `0253159562484902db8185bf81218488e89a845ec7e2d84f64d4eec9a3afa890` |
-| `paper-moth-master-v3` | `assets/masters/posters/paper-moth.png` | `9cf8da6b37619b4c4ad3f580cb32db68824db59843421527c33650f8c0870461` |
-| `paper-moth-webp-v3` | `/assets/paper-moth.webp` | `d903952df6b7483a704419d6be5509dd01870a6c923c633df5525f21f7b18124` |
-| `paper-moth-avif-v3` | `/assets/paper-moth.avif` | `0bd4ea30e170f8d2763321bf8d379f18ceeb792d8aff05bd547476b87abda294` |
-| `paper-moth-poses-v3` | `/assets/scenes/v2/paper-moth-poses.png` | `b8290f708fbdd04d97feac186b081ef852f1d309cd9ac086557722bcabc1bd09` |
+| `paper-moth-master-v4` | `assets/masters/posters/paper-moth.png` | `fce408af12f0b78c732db72c60b0e48ec9b35defbdde012c41d3b5a876c26d1f` |
+| `paper-moth-webp-v4` | `/assets/paper-moth.webp` | `593f5b17774e5056a78374107383b1d55aa6cddf6e95bc21f5018f71c2b4d791` |
+| `paper-moth-avif-v4` | `/assets/paper-moth.avif` | `7844988e84d549e1496f7c9dd17d7f971fad80500b7366a83325c214566af2db` |
+| `paper-moth-parts-v4` | `/assets/scenes/v2/paper-moth-parts.png` | `6df701943f023417c20079ba676cec674fc222df63ab51e2f8918f159fe55532` |
 | `paper-moth-background-v3` | `/assets/scenes/v2/paper-moth-background.webp` | `b77e106ec95c3cc01a3439a61aa59d71135a83d615b8f76bdeab24d75f9d86f9` |
-| `beetle-fern-master-v3` | `assets/masters/posters/beetle.png` | `8626f05c0d5d5ca5cc83f6a96e56102e533e60f2ce3ecf2bcb2414e1577caf96` |
-| `beetle-webp-v3` | `/assets/beetle.webp` | `489d542e9a83f2850c11cb115ac29391f7d8e988921b1a7697aa3510252a024b` |
-| `beetle-avif-v3` | `/assets/beetle.avif` | `a0d282deb8fecdce6d2ed0ddead6e1b5529815f17050c9daabbdd20c5e1cf8d3` |
-| `beetle-poses-v3` | `/assets/scenes/v2/beetle-poses.png` | `3f91d64b599a0bc2cdeb21218238de531926dee8d968ece6263768d1ac221aef` |
+| `beetle-fern-master-v4` | `assets/masters/posters/beetle.png` | `d668354a8b2eb280ce88ae8e38f00665f98a9be628f2961e8055fc7d55101605` |
+| `beetle-webp-v4` | `/assets/beetle.webp` | `753a6299afa915a7ac925c26bfd9b72acc09dfe4c99420eaf2c8eaf04be5382c` |
+| `beetle-avif-v4` | `/assets/beetle.avif` | `704c86b17ecc27809cf9c701b701d6eda0bcce259436bf92478c347c0ea21ed8` |
+| `beetle-parts-v4` | `/assets/scenes/v2/beetle-parts.png` | `b650abf0d3f79e26cb021fe04723b4494f6022ba4d0c0e21460f229b644bdb3c` |
 | `beetle-background-v3` | `/assets/scenes/v2/beetle-background.webp` | `167df41e21c475580844708e61ed326975c5bf3823f300c8fe3543f3ef27e268` |
 | `red-string-master-v3` | `assets/masters/posters/red-string.png` | `7af028474c5ff412678ed7c88d27200d3a825e947bac830944a598b1e8e392f5` |
 | `red-string-webp-v3` | `/assets/red-string.webp` | `afa24d334ef1baef65ba6175dd3fdb3e50ffc56c9d8c1e99fca9a778d41f1cec` |
@@ -87,9 +89,13 @@ streamed recording.
 ## Rights boundary
 
 The [MIT License](../../LICENSE) covers the Catflix software and original project
-documentation, and the red-string tile, which was drawn locally without generated
-material. It does not cover the other visual assets. The authored catalogue
-identifies those as subject to [OpenAI's Terms of
+documentation, the red-string tile and the line-drawn cats of the interface, which
+were drawn locally without generated material. The wordmark and the eye icon were
+drawn locally too, but their rights are reserved (see the [asset
+notice](../../NOTICE.md)). The license does not cover the other visual assets,
+including the social preview picture `public/icons/social.jpg`, which is composed
+from the wordmark and the five scene posters. The authored catalogue
+identifies the scene pictures as subject to [OpenAI's Terms of
 Use](https://openai.com/policies/terms-of-use/). This record is not a licence
 grant and does not confirm redistribution clearance. Before release or
 redistribution, the owner or a legal reviewer must determine the terms that apply

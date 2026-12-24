@@ -1,9 +1,5 @@
 import { SCENE_ASPECT, VISIBLE_SHARE, type Point, type SceneActorSnapshot, type SceneId, type SceneMotionMode, type SceneScore, type SceneSnapshot } from "../../domain";
 
-/** Pose sheets hold 8 frames (4 by 2); any frame number wraps into that range. */
-const poseIndex = (poseFrame: number): number => ((Math.floor(poseFrame) % 8) + 8) % 8;
-export const poseTextureFrame = (poseFrame: number): string => `pose-${poseIndex(poseFrame)}`;
-export const poseHalfTextureFrame = (poseFrame: number, side: -1 | 1): string => `${poseTextureFrame(poseFrame)}-${side < 0 ? "L" : "R"}`;
 /** Horizontal mirroring of a side-view picture: birds are painted facing right, the koi facing left. */
 export const spriteMirror = (sceneId: SceneId, facing: -1 | 1): -1 | 1 => sceneId === "balcony-birds" ? facing : sceneId === "koi-pool" && facing > 0 ? -1 : 1;
 export const orderedActors = (state: SceneSnapshot): SceneActorSnapshot[] => [...state.actors].sort((left, right) => left.depth - right.depth);
@@ -13,7 +9,7 @@ const teleportDistance = 0.12;
 /**
  * Blends an actor's transform toward its most recent fixed step using the clock's leftover
  * fraction, so 60Hz simulation steps read smoothly on faster displays and jittery rAF cadences.
- * Position, angle (shortest arc) and scale are blended; pose frame and alpha are not. The blend
+ * Position, angle (shortest arc) and scale are blended; limbs and alpha are not. The blend
  * is skipped for an invisible actor or one whose position jumped further than a plausible single
  * step, so teleports and reappearances snap instead of sliding.
  */
@@ -21,10 +17,13 @@ export function interpolateActor(actor: SceneActorSnapshot, alpha: number): Scen
   if (alpha <= 0 || !actor.visible) return actor;
   const { previous } = actor;
   if (Math.hypot(actor.x - previous.x, actor.y - previous.y) > teleportDistance) return actor;
+  const y = previous.y + (actor.y - previous.y) * alpha;
   return {
     ...actor,
     x: previous.x + (actor.x - previous.x) * alpha,
-    y: previous.y + (actor.y - previous.y) * alpha,
+    y,
+    // The ground below a bird does not move while the bird does.
+    lift: actor.lift + actor.y - y,
     angle: previous.angle + shortestAngleDelta(previous.angle, actor.angle) * alpha,
     scale: previous.scale + (actor.scale - previous.scale) * alpha,
   };
@@ -34,32 +33,6 @@ function shortestAngleDelta(from: number, to: number): number {
   const twoPi = Math.PI * 2;
   return ((to - from + Math.PI) % twoPi + twoPi) % twoPi - Math.PI;
 }
-
-export function poseCrop(sheetWidth: number, sheetHeight: number, poseFrame: number): { x: number; y: number; width: number; height: number } {
-  const frame = poseIndex(poseFrame);
-  const width = Math.floor(sheetWidth / 4);
-  const height = Math.floor(sheetHeight / 2);
-  return { x: (frame % 4) * width, y: frame < 4 ? 0 : sheetHeight - height, width, height };
-}
-
-// Hoisted out of poseAnchor(): it is called once per visible actor every frame, and rebuilding this
-// map (and its Point literals) on every call was a measurable per-frame allocation.
-const defaultAnchor: Point = { x: .5, y: .5 };
-const poseAnchors = new Map<Exclude<SceneId, "red-string">, readonly Point[]>([
-  ["balcony-birds", [{ x: .5, y: .58 }, { x: .51, y: .58 }, { x: .49, y: .58 }, { x: .5, y: .61 }, { x: .48, y: .53 }, { x: .47, y: .52 }, { x: .48, y: .53 }, { x: .5, y: .82 }]],
-  ["koi-pool", [{ x: .5, y: .5 }]],
-  ["paper-moth", [{ x: .48, y: .49 }, { x: .49, y: .5 }, { x: .5, y: .51 }, { x: .5, y: .52 }, { x: .6, y: .51 }, { x: .59, y: .51 }, { x: .58, y: .51 }, { x: .48, y: .52 }]],
-  ["beetle-under-the-fern", [{ x: .5, y: .53 }]],
-]);
-
-export function poseAnchor(sceneId: SceneId, poseFrame: number): Point {
-  if (sceneId === "red-string") return defaultAnchor;
-  const frame = poseIndex(poseFrame);
-  const sceneAnchors = poseAnchors.get(sceneId);
-  return sceneAnchors?.at(frame) ?? sceneAnchors?.[0] ?? defaultAnchor;
-}
-
-/** Every stage shows at least this central share of a scene; animals stay inside it. */
 
 /**
  * Where the 16:9 scene lies on a stage. It fills the stage like a cover image, but is never cropped
@@ -80,77 +53,55 @@ export function scenePoint(stageWidth: number, stageHeight: number, x: number, y
 
 export const ropeThickness = (sceneWidth: number): number => Math.max(4, Math.round(sceneWidth * .01));
 
-export function ropeCurve(actor: SceneActorSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): { start: Point; control: Point; end: Point } {
+/** The string from its tail to the pulled end: a slack curve with a slow wave running along it. */
+export function ropePoints(actor: SceneActorSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): Point[] {
   const deformation = sceneMotionMode === "low" ? .25 : 1;
   const end = { x: actor.x * width, y: actor.y * height };
   const start = { x: Math.max(0, end.x - width * .32), y: Math.min(height, end.y + height * (.08 + actor.stateProgress * .08) * deformation) };
-  return { start, control: { x: (start.x + end.x) / 2, y: end.y + height * (.12 + actor.stateProgress * .12) * deformation }, end };
-}
-
-export function quadraticPoints(start: Point, control: Point, end: Point): Point[] {
-  return Array.from({ length: 13 }, (_, index) => {
-    const t = index / 12;
-    const inverse = 1 - t;
-    return { x: inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x, y: inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y };
+  const control = { x: (start.x + end.x) / 2, y: end.y + height * (.12 + actor.stateProgress * .12) * deformation };
+  return Array.from({ length: 33 }, (_, index) => {
+    const t = index / 32, inverse = 1 - t;
+    const wave = Math.sin((t * 1.5 - actor.gait) * Math.PI * 2) * Math.sin(t * Math.PI) * height * .022 * actor.effort * deformation;
+    return { x: inverse * inverse * start.x + 2 * inverse * t * control.x + t * t * end.x, y: inverse * inverse * start.y + 2 * inverse * t * control.y + t * t * end.y + wave };
   });
 }
+/** The knot at the pulled end, the part a cat can follow and touch. */
+export const ROPE_COLOR = "#d0504f";
+export const ropeKnotRadius = (sceneWidth: number): number => ropeThickness(sceneWidth) * .95;
 
 export interface Rect { x: number; y: number; width: number; height: number }
-
-interface MothWingHalf {
-  side: -1 | 1;
-  /** Source rect inside the pose sheet. */
-  src: Rect;
-  /** Where the half's inner edge (body axis) sits, as a fraction of the full display width measured from the anchor. */
-  edge: number;
-  /** Horizontal scale: the outer edge folds toward the body as wing grows. */
-  scale: number;
-  /** Width of the half at scale 1, as a fraction of the full display width. */
-  widthFraction: number;
-}
-
-/** Splits a moth pose at its horizontal centre into two halves, each scaled toward the body axis by (1 - wing). */
-export function mothWingHalves(crop: Rect, wing: number, anchorX: number): [MothWingHalf, MothWingHalf] {
-  const leftWidth = Math.floor(crop.width / 2);
-  const edge = leftWidth / crop.width - anchorX;
-  const scale = 1 - wing;
-  return [
-    { side: -1, src: { ...crop, width: leftWidth }, edge, scale, widthFraction: leftWidth / crop.width },
-    { side: 1, src: { ...crop, x: crop.x + leftWidth, width: crop.width - leftWidth }, edge, scale, widthFraction: (crop.width - leftWidth) / crop.width },
-  ];
-}
 
 /** "Enhanced" lifts an animal by a screen blend with this grey; both renderers use the same formula. */
 export const ENHANCED_LIFT = 0x3a3a3a;
 const lifted = (color: string): string => `#${[1, 3, 5].map((at) => { const value = Number.parseInt(color.slice(at, at + 2), 16), lift = ENHANCED_LIFT & 0xff; return Math.round(value + lift - value * lift / 255).toString(16).padStart(2, "0"); }).join("")}`;
-const wingColors = { fill: "#46639b", edge: "#2c3f6e" }, liftedWingColors = { fill: lifted(wingColors.fill), edge: lifted(wingColors.edge) };
-export const birdWingColors = (enhanced: boolean): { fill: string; edge: string } => enhanced ? liftedWingColors : wingColors;
+export const ropeColor = (enhanced: boolean): string => enhanced ? lifted(ROPE_COLOR) : ROPE_COLOR;
 
-type WingPoint = readonly [number, number];
-const wingOutline: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.6, .13]];
-const wingEdgeBand: readonly WingPoint[] = [[0, 0], [.3, -.15], [.75, -.1], [1, 0], [.75, -.04], [.3, -.09]];
+/** A soft shadow gives an animal its place in the scene. Sizes are shares of the animal's drawn width. */
+export interface SoftShadow { x: number; y: number; radiusX: number; radiusY: number; alpha: number }
+export function subjectShadow(sceneId: SceneId, actor: SceneActorSnapshot, displayWidth: number, width: number, height: number): SoftShadow | undefined {
+  const x = actor.x * width, y = actor.y * height;
+  if (sceneId === "balcony-birds") { const near = 1 - Math.min(1, actor.lift / .3); return { x, y: (actor.y + actor.lift) * height + displayWidth * .2, radiusX: displayWidth * (.2 + .1 * near), radiusY: displayWidth * .045, alpha: .2 + .4 * near }; }
+  if (sceneId === "beetle-under-the-fern") return { x: x + displayWidth * .04, y: y + displayWidth * .07, radiusX: displayWidth * .36, radiusY: displayWidth * .36, alpha: .5 };
+  if (sceneId === "koi-pool") return { x: x + displayWidth * .05, y: y + displayWidth * .2, radiusX: displayWidth * .42, radiusY: displayWidth * .13, alpha: .38 };
+  return undefined;
+}
 
-// The painted wing meets the body here, as a fraction of the bird's 3:4 picture cell.
-const SHOULDER: Point = { x: .58, y: .47 }, BIRD_CELL_RATIO = 4 / 3;
-/** Paper-cut wing (fill plus a thin leading-edge band) in screen space, rooted at the bird's shoulder and raised by wing * 50 degrees. */
-export function birdWingPolygon(actor: SceneActorSnapshot, displayWidth: number, width: number, height: number): { fill: Point[]; edge: Point[] } {
-  const anchor = poseAnchor("balcony-birds", actor.poseFrame);
-  const length = displayWidth * .45;
-  const theta = actor.wing * 50 * Math.PI / 180;
-  const shoulder = { x: (SHOULDER.x - anchor.x) * displayWidth, y: (SHOULDER.y - anchor.y) * displayWidth * BIRD_CELL_RATIO };
-  const along = { x: -Math.cos(theta), y: -Math.sin(theta) };
-  const across = { x: -Math.sin(theta), y: Math.cos(theta) };
-  const cos = Math.cos(actor.angle);
-  const sin = Math.sin(actor.angle);
-  const place = ([u, v]: WingPoint): Point => {
-    const x = (shoulder.x + along.x * u * length + across.x * v * length) * actor.facing * actor.scaleX;
-    const y = (shoulder.y + along.y * u * length + across.y * v * length) * actor.scaleY;
-    return { x: actor.x * width + x * cos - y * sin, y: actor.y * height + x * sin + y * cos };
-  };
-  return {
-    fill: wingOutline.map(place),
-    edge: wingEdgeBand.map(place),
-  };
+/** The trace of a contact, made of what the scene is made of: rings on water, small feathers, crumbs of leaf, wing dust. The string shows it itself. */
+export interface ContactTrace { x: number; y: number; radiusX: number; radiusY: number; alpha: number; color: string; line?: number }
+const flecks: Partial<Record<SceneId, { color: string; count: number; size: number; reach: number; rise: number; fall: number }>> = {
+  "balcony-birds": { color: "#f3ddb0", count: 5, size: .0065, reach: .11, rise: .05, fall: .09 },
+  "paper-moth": { color: "#c9b8ff", count: 7, size: .004, reach: .1, rise: .01, fall: .07 },
+  "beetle-under-the-fern": { color: "#8fae7c", count: 6, size: .0055, reach: .095, rise: .04, fall: .04 },
+};
+export function contactTraces(sceneId: SceneId, mark: Point & { progress: number }, width: number, height: number, sceneMotionMode: SceneMotionMode): ContactTrace[] {
+  const x = mark.x * width, y = mark.y * height, travel = sceneMotionMode === "low" ? .5 : 1 - (1 - mark.progress) ** 3, spread = .35 + .65 * travel, fade = 1 - mark.progress;
+  if (sceneId === "koi-pool") return [0, .28].map((delay) => { const grown = Math.max(0, travel - delay); return { x, y, radiusX: width * (.012 + .085 * grown), radiusY: width * (.006 + .042 * grown), alpha: grown > 0 ? fade * .55 : 0, color: "#cfe6f2", line: Math.max(2, width * .0022) }; });
+  const kind = flecks[sceneId];
+  if (!kind) return [];
+  return Array.from({ length: kind.count }, (_, index) => {
+    const angle = (index / kind.count + .07 * (index % 3)) * Math.PI * 2, reach = kind.reach * (.6 + .4 * (index * .37 % 1));
+    return { x: x + Math.cos(angle) * reach * spread * width, y: y + (Math.sin(angle) * reach * spread - kind.rise * Math.sin(mark.progress * Math.PI) + kind.fall * mark.progress ** 2) * height, radiusX: width * kind.size, radiusY: width * kind.size * .5, alpha: fade * .8, color: kind.color };
+  });
 }
 
 /**
