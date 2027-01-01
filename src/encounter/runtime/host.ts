@@ -2,7 +2,7 @@ import type { SceneMotionMode, SceneSnapshot, SimulationPreferences } from "../.
 import { createSceneSimulationEngine } from "../engine/sceneSimulation";
 import { createSceneAudioPlayer } from "./audio";
 import { createCanvasSimulationRenderer } from "./canvasRenderer";
-import type { EncounterRuntime, EncounterRuntimeOptions } from "./contract";
+import type { EncounterRuntime, EncounterRuntimeOptions, PointerInput } from "./contract";
 import { createPhaserSimulationBootstrap, type PhaserSimulationBootstrap } from "./phaserBootstrap";
 import { scenePoint } from "./renderGeometry";
 import { cancelFrame, clampSimulationDelta, createFallbackCanvas, scheduleFrame } from "./runtimeHelpers";
@@ -52,7 +52,7 @@ class EncounterRuntimeController implements EncounterRuntime {
     });
     this.audioPlayer = createSceneAudioPlayer(options.audioPlayback, () => { if (!this.paused) this.reportSoundStopped(); });
     document.addEventListener("visibilitychange", this.onVisibilityChange);
-    if (this.preferences.playbackMode === "tablet-touch") this.canvas.addEventListener("pointerdown", this.onPointerDown);
+    if (this.preferences.playbackMode === "tablet-touch") for (const [type, listener] of this.canvasListeners()) this.canvas.addEventListener(type, listener);
   }
 
   start(): void {
@@ -71,6 +71,7 @@ class EncounterRuntimeController implements EncounterRuntime {
   pause(): void {
     if (this.paused) return;
     this.paused = true;
+    this.simulation.releaseAll();
     this.suspendFallbackLoop();
     this.silence();
     this.phaser?.pause();
@@ -88,6 +89,7 @@ class EncounterRuntimeController implements EncounterRuntime {
   stop(): void {
     this.paused = true;
     this.running = false;
+    this.simulation.releaseAll();
     this.stopFallback();
     this.phaserAbort?.abort();
     this.phaserAbort = undefined;
@@ -103,7 +105,7 @@ class EncounterRuntimeController implements EncounterRuntime {
     this.phaser = undefined;
     this.canvasRenderer.destroy();
     this.canvas.remove();
-    this.canvas.removeEventListener("pointerdown", this.onPointerDown);
+    for (const [type, listener] of this.canvasListeners()) this.canvas.removeEventListener(type, listener);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
   }
 
@@ -145,18 +147,40 @@ class EncounterRuntimeController implements EncounterRuntime {
     return this.simulation.snapshot();
   }
 
-  private readonly handleTouch = (x: number, y: number): void => {
-    if (!this.running || this.paused || this.destroyed || this.preferences.playbackMode === "tv-passive") return;
-    const response = this.simulation.touch({ x, y });
-    if (!response.accepted) return;
-    this.options.onTouch?.(this.simulation.snapshot().elapsedMs);
+  private accepts(): boolean { return this.running && !this.paused && !this.destroyed && this.preferences.playbackMode !== "tv-passive"; }
+
+  /** Both renderers report their pointers here, in scene coordinates. */
+  private readonly pointers: PointerInput = {
+    down: (x, y, pointerId) => {
+      if (!this.accepts() || !this.simulation.touch({ x, y }, pointerId).accepted) return;
+      this.options.onTouch?.(this.simulation.snapshot().elapsedMs);
+    },
+    move: (x, y, pointerId) => { if (this.accepts()) this.simulation.move({ x, y }, pointerId); },
+    release: (pointerId) => { this.simulation.release(pointerId); },
+    releaseAll: () => { this.simulation.releaseAll(); },
   };
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
+  private scenePointOf(event: PointerEvent): { x: number; y: number } {
     const bounds = this.canvas.getBoundingClientRect();
-    const point = scenePoint(bounds.width, bounds.height, event.clientX - bounds.left, event.clientY - bounds.top);
-    this.handleTouch(point.x, point.y);
+    return scenePoint(bounds.width, bounds.height, event.clientX - bounds.left, event.clientY - bounds.top);
+  }
+
+  private readonly onPointerDown = (event: PointerEvent): void => {
+    const { x, y } = this.scenePointOf(event);
+    this.pointers.down(x, y, event.pointerId);
   };
+
+  private readonly onPointerMove = (event: PointerEvent): void => {
+    const { x, y } = this.scenePointOf(event);
+    this.pointers.move(x, y, event.pointerId);
+  };
+
+  private readonly onPointerEnd = (event: PointerEvent): void => { this.pointers.release(event.pointerId); };
+
+  private canvasListeners(): [string, EventListener][] {
+    const ends = ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"].map((type): [string, EventListener] => [type, this.onPointerEnd as EventListener]);
+    return [["pointerdown", this.onPointerDown as EventListener], ["pointermove", this.onPointerMove as EventListener], ...ends];
+  }
 
   private advance(delta: number): SceneSnapshot {
     const state = this.simulation.advance(clampSimulationDelta(delta));
@@ -230,7 +254,7 @@ class EncounterRuntimeController implements EncounterRuntime {
       score: this.options.score,
       visuals: this.options.visuals,
       acceptsTouch: this.preferences.playbackMode === "tablet-touch",
-      onTouch: this.handleTouch,
+      pointers: this.pointers,
       sceneMotionMode: () => this.preferences.sceneMotionMode,
       initialState: () => this.simulation.snapshot(),
       onFrame: this.phaserFrame,
@@ -258,6 +282,8 @@ class EncounterRuntimeController implements EncounterRuntime {
     }
     // Phaser has drawn its first frame by now, so the stage is never empty in between.
     this.phaser = loadedPhaser;
+    // The paws that were down on the old canvas will not be reported by the new one.
+    this.simulation.releaseAll();
     this.stopFallback();
     this.canvas.remove();
     if (this.paused) this.phaser.pause();
@@ -267,6 +293,7 @@ class EncounterRuntimeController implements EncounterRuntime {
   private readonly returnToCanvas = (): void => {
     if (this.destroyed || !this.phaser) return;
     this.phaserAllowed = false;
+    this.simulation.releaseAll();
     this.phaser.destroy();
     this.phaser = undefined;
     // The scene is already running, so it does not fade in again.

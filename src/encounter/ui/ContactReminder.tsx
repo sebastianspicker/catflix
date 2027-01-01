@@ -19,8 +19,8 @@ export const ContactReminder = ({ onFinish, onPauseAndObserve, onDismissReminder
     reminder?.focus({ preventScroll: true });
     return () => { player?.focus({ preventScroll: true }); };
   }, []);
-  return <div ref={reminderRef} className="contact-reminder" tabIndex={-1} role="group" aria-label="Safety cap">
-    <p role="status">Safety cap: after 3 contacts within 20 seconds, the scene rests for 10–12 seconds.</p>
+  return <div ref={reminderRef} className="contact-reminder" tabIndex={-1} role="group" aria-label="Calm pause">
+    <p role="status">Calm pause: after 12 touches within 6 seconds, the scene rests for 6–8 seconds.</p>
     <div><button type="button" onClick={deliberately(onPauseAndObserve)}>Pause and observe</button><button type="button" onClick={deliberately(() => { onFinish(false); })}>End session</button><button type="button" onClick={deliberately(() => { onFinish(true); })}>End and offer play</button><button type="button" onClick={deliberately(onDismissReminder)}>Continue quietly</button></div>
   </div>;
 };

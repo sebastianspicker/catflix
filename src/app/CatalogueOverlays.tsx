@@ -34,7 +34,7 @@ function SessionOverlays({ app }: { app: CatalogueApp }) {
   const pending = app.pending;
   return <>
     {pending ? <SafetyGate sceneTitle={pending.manifest.catalogue.displayTitle} sceneDescription={pending.manifest.catalogue.note} preview={<ScenePoster posterUrl={pending.manifest.posterUrl} loading="eager" />} durationMs={pending.manifest.finiteDurationMs} sceneMotionMode={app.sceneMotionMode} onSceneMotionModeChange={app.changeSceneMotionMode} onCancel={app.cancelPreparing} onContinue={app.startSession} /> : null}
-    {app.completed ? <RefereeNotes sceneTitle={app.completed.plan.manifest.catalogue.displayTitle} observedCat={app.completed.plan.setup.observedCat} physicalPlaySuggested={app.completed.physicalPlaySuggested ?? false} touchTimestamps={app.completed.touches} completed={app.completed.complete} onClose={app.clearCompleted} onSave={app.saveNotes} /> : null}
+    {app.completed ? <RefereeNotes sceneTitle={app.completed.plan.manifest.catalogue.displayTitle} observedCat={app.completed.plan.setup.observedCat} physicalPlaySuggested={app.completed.physicalPlaySuggested ?? false} touchTimestamps={app.completed.touches} completed={app.completed.complete} offerRealToy={app.completed.complete || app.completed.plan.playbackMode === 'tablet-touch'} onClose={app.clearCompleted} onSave={app.saveNotes} /> : null}
     {app.savedObservation ? <ObservationReceipt observation={app.savedObservation} sceneTitle={manifests.find((item) => item.id === app.savedObservation?.sceneId)?.catalogue.displayTitle ?? app.savedObservation.sceneId} storageStatus={app.storageStatus} onClose={() => { app.closeReceipt(); }} onViewHistory={() => { app.closeReceipt(true); }} /> : null}
   </>;
 }

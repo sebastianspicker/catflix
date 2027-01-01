@@ -4,6 +4,7 @@ import { audioPlaybackMetadata, createEncounterRuntime, encounterAudioMetadata, 
 import type { EncounterRuntime } from '../runtime';
 import type { SceneMotionMode, SceneSnapshot } from '../../domain';
 import type { SessionPlan } from '../session';
+import { contactTimestampLimit } from '../../local-data/records';
 import type { PlayerProps } from './Player.types';
 
 export type PlayerHost = EncounterRuntime;
@@ -57,7 +58,7 @@ export const usePlayerHostLifecycle = (options: PlayerHostLifecycleOptions): voi
     if (!container) return;
     const renderer = new URLSearchParams(window.location.search).get('renderer') === 'canvas' ? 'canvas' : 'auto';
     const progressState = { elapsedRef, displayedSecondRef, phaseRef, setElapsed, setPhase };
-    const host = createEncounterRuntime({ container, score: getSceneScore(manifest.id), audio: encounterAudioMetadata(manifest), audioPlayback: audioPlaybackMetadata(manifest), visuals: encounterVisualAssets(manifest), variant: variants, seed, renderer, playbackMode, sceneMotionMode, onProgress: (elapsedMs, _durationMs, phase) => { updatePlayerProgress(progressState, elapsedMs, phase); }, onComplete: () => { onExit({ elapsedMs: elapsedRef.current, complete: true, touchTimestamps: touchesRef.current, soundEnabled: soundRef.current }); }, onTouch: (timestamp) => { touchesRef.current = [...touchesRef.current, timestamp]; }, onReminder: () => { setShowContactReminder(true); }, onVisibilityPause: () => { setPlaying(false); }, onSoundStopped: () => { setSound(false); setSoundFailed(true); } });
+    const host = createEncounterRuntime({ container, score: getSceneScore(manifest.id), audio: encounterAudioMetadata(manifest), audioPlayback: audioPlaybackMetadata(manifest), visuals: encounterVisualAssets(manifest), variant: variants, seed, renderer, playbackMode, sceneMotionMode, onProgress: (elapsedMs, _durationMs, phase) => { updatePlayerProgress(progressState, elapsedMs, phase); }, onComplete: () => { onExit({ elapsedMs: elapsedRef.current, complete: true, touchTimestamps: touchesRef.current, soundEnabled: soundRef.current }); }, onTouch: (timestamp) => { if (touchesRef.current.length < contactTimestampLimit) touchesRef.current = [...touchesRef.current, timestamp]; }, onReminder: () => { setShowContactReminder(true); }, onVisibilityPause: () => { setPlaying(false); }, onSoundStopped: () => { setSound(false); setSoundFailed(true); } });
     hostRef.current = host;
     host.start();
     return () => { host.destroy(); hostRef.current = null; };

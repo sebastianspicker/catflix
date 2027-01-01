@@ -63,12 +63,12 @@ function CatalogueGrid({ app }: { app: CatalogueViewModel }) {
   const [day] = useState(localDay);
   const lead = filtered[day % filtered.length];
   return <section id="scenes" className="catalogue-section" aria-labelledby="scenes-title">
-    <h2 id="scenes-title" className="visually-hidden">Five finite, supervised encounters</h2>
+    <h2 id="scenes-title" className="visually-hidden">Six finite, supervised encounters</h2>
     <div className="catalogue-filter-bar">
       <button className="filter-toggle secondary-button" type="button" aria-expanded={filtersOpen} aria-controls="catalogue-filters" onClick={() => { setFiltersOpen(!filtersOpen); }}>Filters <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false"><path d="m3 5 5 5 5-5" /></svg></button>
       <div id="catalogue-filters" className="filter-deck" data-open={filtersOpen} role="group" aria-label="Catalogue filters">
         <label>Theme<select value={theme} onChange={(event) => { setTheme(event.target.value as CatalogueThemeFilter); }}>{([['all', 'All'], ['nature', 'Nature'], ['inside', 'Inside']] as const).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-        <label>Subject<select value={subject} onChange={(event) => { setSubject(event.target.value as CatalogueSubjectFilter); }}>{([['all', 'All'], ['bird', 'Birds'], ['fish', 'Fish'], ['insect', 'Bugs'], ['object', 'Objects']] as const).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>Subject<select value={subject} onChange={(event) => { setSubject(event.target.value as CatalogueSubjectFilter); }}>{([['all', 'All'], ['bird', 'Birds'], ['fish', 'Fish'], ['insect', 'Bugs'], ['object', 'Objects'], ['mammal', 'Mice']] as const).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>Rhythm<select value={rhythm} onChange={(event) => { setRhythm(event.target.value as CatalogueRhythmFilter); }}>{([['all', 'All'], ['flowing', 'Flowing'], ['intermittent', 'Intermittent'], ['grounded', 'Grounded']] as const).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       </div>
       <p className="catalogue-count" aria-live="polite">{counted(filtered.length, 'scene')}</p>
@@ -128,7 +128,7 @@ export function Catalogue({ app, children }: { app: CatalogueViewModel; children
       {storageStatus.mode === 'degraded' ? <p className="storage-warning" role="alert">Local storage warning: {storageStatus.message} Changes may not persist, and import/export are unavailable.</p> : null}
       <section className="catalogue-intro" aria-labelledby="catalogue-title">
         <h1 id="catalogue-title">Pick a quiet <span>encounter.</span></h1>
-        <p>Five finite scenes. Chosen by you. <b>Attention is not enjoyment.</b></p>
+        <p>Six finite scenes. Chosen by you. <b>Attention is not enjoyment.</b></p>
       </section>
       <CatalogueGrid app={app} />
       <ResumeSection app={app} />

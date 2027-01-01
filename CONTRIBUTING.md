@@ -110,7 +110,7 @@ private household observation data.
 Follow [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete picture;
 as a quick reference:
 
-- Authored scene material — the content that defines the five scenes — goes
+- Authored scene material — the content that defines the six scenes — goes
   in `src/catalogue/model`.
 - Deterministic rules — logic that always produces the same output from the
   same input — go in `src/encounter/engine`.
@@ -169,9 +169,9 @@ are documented and compatible with that license.
   can break something outside the change itself.
 - **Provenance.** A record of where something came from and what rights apply
   to it — used here for both research sources and non-code assets.
-- **Recovery export.** An explicit, separately named download of data that is
-  already over the normal import limits, so it isn't lost even though it
-  can't be re-imported the normal way.
+- **Recovery export.** An explicit, separately named download of every stored
+  record, including damaged ones and data over the normal import limits. It
+  may not import again.
 - **Referee notes.** Dated, descriptive notes about one of the three
   household cats (Arri, Ozzy, Mika).
 - **Schema v1 / v2.** Version 1 and version 2 of the shape — fields and

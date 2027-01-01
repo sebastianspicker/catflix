@@ -204,7 +204,7 @@ function hasValidComparisonFields(record: Record<string, unknown>): boolean {
 }
 function isVocabulary(value: unknown): boolean { return Array.isArray(value) && value.every((item) => isOneOf(item, observationBehaviors)) && new Set(value).size === value.length; }
 function isContactTimestampList(value: unknown): value is readonly number[] {
-  if (!Array.isArray(value) || value.length > 10_000) return false;
+  if (!Array.isArray(value) || value.length > contactTimestampLimit) return false;
   let previous = Number.NEGATIVE_INFINITY;
   for (const timestamp of value) {
     if (!isNumberAtLeast(timestamp, 0) || timestamp < previous) return false;
@@ -226,6 +226,8 @@ function isIdentifier(value: unknown): value is string { return isRecordIdentifi
 function isText(value: unknown): value is string { return typeof value === "string" && value.trim() !== ""; }
 function isBoundedText(value: unknown): value is string { return isText(value) && value.length <= 256; }
 function isRevision(value: unknown): value is string { return isBoundedText(value); }
+/** A saved list of contacts may be this long; the player stops adding there. */
+export const contactTimestampLimit = 10_000;
 export const observationTextMaxLength = 20_000;
 function isObservationText(value: unknown): value is string { return typeof value === "string" && value.length <= observationTextMaxLength; }
 function isProvenanceNarrative(value: unknown): value is string { return isText(value) && value.length <= 4_096; }

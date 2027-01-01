@@ -8,7 +8,7 @@ anywhere, which also means we can't see your problem unless you describe it.
 
 ## What this alpha covers
 
-You should be able to browse the five scenes, add them to your watchlist, pass
+You should be able to browse the six scenes, add them to your watchlist, pass
 the safety checklist, play a scene on a tablet or a television (with pause and
 stop), write down what you observed, and export, import or delete your local
 records. The research page and the screenshot tour are part of the alpha too.
@@ -72,6 +72,19 @@ import again. A fresh install won't have damaged records.
 *Workaround:* download the recovery export, then delete the damaged records in
 "Your records".
 
+**A backup with the mouse scene needs a current version.**
+A backup that contains records for the mouse scene can't be imported into an
+older build of Catflix.
+*Workaround:* import it into the current version.
+
+**A tab left open from before the update counts mouse-scene records as damaged.**
+The older version in that tab doesn't know the mouse scene, so it can count that
+scene's records as damaged and offer to delete them.
+*Workaround:* reload that tab, and don't delete "damaged" records in it.
+
+**Catching has only been tried with simulated touches.**
+It has not yet been tried with cats, on a real iPad or on a television.
+
 **Two details in the research sources are still being checked.**
 One study's sample size and another's publication year in the source list
 haven't been confirmed against the original papers yet. Neither changes what
@@ -88,7 +101,7 @@ Catflix does.
   again or choose "Keep editing" to go back to your notes.
 - **Upright screens show dark bands above and below the scene.** The picture is
   never cropped so far that an animal could leave it.
-- **The first half of an A/B comparison from before December 24, 2026 can't be
+- **The first half of an A/B comparison from before January 1, 2027 can't be
   completed.** The scenes changed, and both halves must show the same version.
 - **Scenes never replay or speed up by themselves**, and sound always starts
   muted.

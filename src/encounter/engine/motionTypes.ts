@@ -9,6 +9,8 @@ export interface ActorMotionContext {
   preferences: SimulationPreferences;
   elapsedMs: number;
   forcedRestUntilMs: number;
+  /** Every animal of the run, for those that keep clear of one another. */
+  actors?: readonly MutableActor[];
 }
 /** Brings an actor to rest; returns true once it has stopped. */
 export type SettleStrategy = (actor: MutableActor, deltaSeconds: number, context: ActorMotionContext) => boolean;

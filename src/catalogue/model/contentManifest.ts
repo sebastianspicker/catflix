@@ -62,7 +62,7 @@ export interface ContentManifest {
   id: SceneId;
   title: string;
   revision: string;
-  subjectClass: "bird" | "fish" | "insect" | "object";
+  subjectClass: "bird" | "fish" | "insect" | "object" | "mammal";
   // Editorial notes from here to noveltyFamily, and in encounter: checked by the build, not measured and not shown in the app.
   apparentSize: ApparentSizeMetadata;
   contrast: { natural: string; enhanced: string };

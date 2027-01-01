@@ -5,7 +5,7 @@ need to apply Catflix's rules without a research background.*
 
 ## In brief
 
-Catflix is a personal "streaming shelf" of five short, computer-animated
+Catflix is a personal "streaming shelf" of six short, computer-animated
 scenes for three household cats — Arri, Ozzy, and Mika — curated by one
 person [PRODUCT, Intro]. It is built like a considered streaming product, not
 a novelty pet gadget, and every rule in this document exists to keep one
@@ -55,9 +55,10 @@ clothing feel important.
 
 It is deliberately **not** a cute pet-store brand: no paw-print wallpaper,
 baby talk, or childish rainbow palettes. Small, static ink-line cat
-illustrations may appear in owner-facing dividers and in empty or saved
-states (for example, an empty watchlist) — but never inside an active
-encounter, and never in a way that implies the cats have approved anything.
+illustrations may appear in owner-facing dividers, in empty or saved states
+(for example, an empty watchlist) and in the lead scene's panel in the
+catalogue — but never inside an active encounter, and never in a way that
+implies the cats have approved anything.
 Avoid literally cloning Netflix's look. [PRODUCT, Voice and feel]
 
 If you are writing copy or designing a screen and are unsure whether
@@ -241,7 +242,10 @@ A *session* is one supervised viewing encounter.
    **precautionary**: the literature does not prove that every sequence
    without a "catch" is frustrating for the cat, nor that physical play
    always resolves it — this is a careful default, not a proven fix.
-   (`HUN-01`, `HUN-04`, `HUN-05`, `HUN-08`)
+   (`HUN-01`, `HUN-04`, `HUN-05`, `HUN-08`) In the app, 12 touches within 6
+   seconds pause the scene (an editorial cap, not a measured feline threshold),
+   and after a scene the owner is asked to offer a real toy or a treat and let
+   the cat decide.
 4. **Referee notes describe behavior; they never score it.** Arri, Ozzy, and
    Mika may each receive separate, dated **referee notes** — short,
    descriptive notes about one cat, tied to which clip version and what

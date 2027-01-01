@@ -1,16 +1,17 @@
 import type Phaser from "phaser";
 import type { SceneActorSnapshot, SceneMotionMode, SceneScore, SceneSnapshot, VariantSelection } from "../../domain";
 import { publicUrl } from "../../paths";
-import { ENHANCED_LIFT, PLATE_ALPHA, buildForegroundCanvas, contactTraces, interpolateActor, orderedActors, ropeColor, ropeKnotRadius, ropePoints, ropeThickness, scenePoint, sceneRect, spriteMirror, subjectShadow } from "./renderGeometry";
+import { ENHANCED_LIFT, PLATE_ALPHA, buildForegroundCanvas, contactTraces, interpolateActor, orderedActors, ropeColor, ropeKnotRadius, ropePoints, ropeThickness, scenePoint, sceneRect, spriteMirror, subjectShadow, surfaceRings, type ContactTrace } from "./renderGeometry";
 import { koiBendAcross, liftedCopy, sheetCell, subjectAnchor, subjectParts, type AnimalScene, type Pose } from "./subject";
 import type { EncounterVisualAssets } from "./canvasRenderer";
+import type { PointerInput } from "./contract";
 
 export interface PhaserSimulationRendererOptions {
   score: SceneScore;
   variant: VariantSelection;
   visuals: EncounterVisualAssets;
   acceptsTouch: boolean;
-  onTouch(x: number, y: number): void;
+  pointers: PointerInput;
   sceneMotionMode(): SceneMotionMode;
   initialState(): SceneSnapshot;
   onReady(): void;
@@ -32,6 +33,8 @@ interface PhaserRendererState {
   activeScene?: Phaser.Scene | undefined;
   background?: Phaser.GameObjects.Image | undefined;
   foreground?: Phaser.GameObjects.Graphics | undefined;
+  /** Rings on the water lie above the fish and below the cover. */
+  water?: Phaser.GameObjects.Graphics | undefined;
   coverImage?: Phaser.GameObjects.Image | undefined;
   coverSize?: { width: number; height: number } | undefined;
   redStringRope?: { rope: Phaser.GameObjects.Rope; thickness: number } | undefined;
@@ -71,11 +74,14 @@ function initializeScene(renderer: PhaserRendererState, scene: Phaser.Scene): vo
   renderer.activeScene = scene;
   renderer.background = scene.add.image(0, 0, "catflix-background").setOrigin(0.5);
   renderer.foreground = scene.add.graphics().setDepth(10);
+  renderer.water = scene.add.graphics().setDepth(8);
   if (renderer.options.acceptsTouch) {
-    scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => {
-      const point = scenePoint(scene.scale.width, scene.scale.height, pointer.x, pointer.y);
-      renderer.options.onTouch(point.x, point.y);
-    });
+    const { pointers } = renderer.options, pointOf = (pointer: Phaser.Input.Pointer) => scenePoint(scene.scale.width, scene.scale.height, pointer.x, pointer.y);
+    scene.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { const { x, y } = pointOf(pointer); pointers.down(x, y, pointer.id); });
+    scene.input.on("pointermove", (pointer: Phaser.Input.Pointer) => { const { x, y } = pointOf(pointer); pointers.move(x, y, pointer.id); });
+    // A cancelled touch arrives as "pointerup" too; a mouse that leaves the canvas only as "gameout".
+    for (const type of ["pointerup", "pointerupoutside"]) scene.input.on(type, (pointer: Phaser.Input.Pointer) => { pointers.release(pointer.id); });
+    scene.input.on("gameout", () => { if (scene.input.mousePointer) pointers.release(scene.input.mousePointer.id); });
   }
   renderFrame(renderer, renderer.options.initialState());
   renderer.options.onReady();
@@ -94,7 +100,11 @@ function renderFrame(renderer: PhaserRendererState, state: SceneSnapshot): void 
     .setDisplaySize(width, height)
     .setAlpha(PLATE_ALPHA);
   syncCover(renderer, width, height);
-  for (const actor of orderedActors(state)) renderActor(renderer, interpolateActor(actor, state.interpolationAlpha), width, height);
+  renderer.water?.clear();
+  for (const actor of orderedActors(state)) {
+    renderActor(renderer, interpolateActor(actor, state.interpolationAlpha), width, height);
+    if (renderer.water) drawTraces(renderer.water, surfaceRings(actor, width, height, renderer.options.sceneMotionMode()));
+  }
   drawForeground(renderer, width, height, state);
 }
 
@@ -149,10 +159,17 @@ function partFrames(scene: Phaser.Scene, enhanced: boolean): { key: string; cell
 }
 
 function jointedBody(scene: Phaser.Scene, key: string, cell: { width: number; height: number }, sceneId: Exclude<AnimalScene, "koi-pool">): Pick<Subject, "body" | "pose"> {
-  const anchor = subjectAnchor(sceneId), images = subjectParts(sceneId, { wing: 0, gait: 0, effort: 0, gesture: 0 }).map(({ cell: index, pivot }) => scene.add.image((pivot.x - anchor.x) * cell.width, (pivot.y - anchor.y) * cell.height, key, String(index)).setOrigin(pivot.x, pivot.y));
+  const anchor = subjectAnchor(sceneId), images = new Map(subjectParts(sceneId, { wing: 0, gait: 0, effort: 0, gesture: 0, roll: 0 }).map(({ cell: index, pivot }) => [index, scene.add.image(0, 0, key, String(index)).setOrigin(pivot.x, pivot.y)] as const));
+  const body = scene.add.container(0, 0, [...images.values()]);
   return {
-    body: scene.add.container(0, 0, images),
-    pose: (pose) => { subjectParts(sceneId, pose).forEach(({ angle, scaleX }, index) => { images[index]?.setRotation(angle).setScale(scaleX, 1); }); },
+    body,
+    // A beetle on its back shows its parts in another order.
+    pose: (pose) => { subjectParts(sceneId, pose).forEach(({ cell: index, pivot, angle, scaleX, at = pivot, shade = 0 }, order) => {
+      const image = images.get(index)!, level = Math.round(255 * (1 - shade));
+      image.setPosition((at.x - anchor.x) * cell.width, (at.y - anchor.y) * cell.height).setRotation(angle).setScale(scaleX, 1);
+      if (shade > 0) image.setTint(level * 0x010101); else image.clearTint();
+      body.moveTo(image, order);
+    }); },
   };
 }
 
@@ -160,7 +177,7 @@ const KOI_SEGMENTS = 32;
 function koiBody(scene: Phaser.Scene, key: string, cell: { width: number; height: number }): Pick<Subject, "body" | "pose"> {
   const anchor = subjectAnchor("koi-pool");
   const spine = (pose: Pose): { x: number; y: number }[] => Array.from({ length: KOI_SEGMENTS + 1 }, (_, index) => ({ x: (index / KOI_SEGMENTS - anchor.x) * cell.width, y: (.5 - anchor.y) * cell.height + koiBendAcross(index / KOI_SEGMENTS, pose) * cell.width }));
-  const rope = scene.add.rope(0, 0, key, "0", spine({ wing: 0, gait: 0, effort: 0, gesture: 0 }), true);
+  const rope = scene.add.rope(0, 0, key, "0", spine({ wing: 0, gait: 0, effort: 0, gesture: 0, roll: 0 }), true);
   return { body: scene.add.container(0, 0, [rope]), pose: (pose) => { rope.setPoints(spine(pose)); } };
 }
 
@@ -185,7 +202,7 @@ const colorNumber = (color: string): number => Number.parseInt(color.slice(1), 1
 function renderRope(renderer: PhaserRendererState, actor: SceneActorSnapshot, width: number, height: number): void {
   const { activeScene, options } = renderer;
   if (!activeScene) return;
-  const points = ropePoints(actor, width, height, options.sceneMotionMode()), thickness = ropeThickness(width), enhanced = options.variant.figureGround === "enhanced", end = points.at(-1)!;
+  const points = ropePoints(actor, width, height), thickness = ropeThickness(width), enhanced = options.variant.figureGround === "enhanced", end = points.at(-1)!;
   if (renderer.redStringRope?.thickness !== thickness) {
     renderer.redStringRope?.rope.destroy();
     renderer.redStringRope = { rope: activeScene.add.rope(0, 0, sizedRopeTexture(activeScene, thickness), undefined, points, true), thickness };
@@ -217,10 +234,13 @@ function drawForeground(renderer: PhaserRendererState, width: number, height: nu
   const { foreground, options } = renderer;
   if (!foreground) return;
   foreground.clear();
-  if (!state.contactMark) return;
-  for (const { x, y, radiusX, radiusY, alpha, color, line } of contactTraces(state.sceneId, state.contactMark, width, height, options.sceneMotionMode())) {
-    if (line) foreground.lineStyle(line, colorNumber(color), alpha).strokeEllipse(x, y, radiusX * 2, radiusY * 2, 48);
-    else foreground.fillStyle(colorNumber(color), alpha).fillEllipse(x, y, radiusX * 2, radiusY * 2);
+  if (state.contactMark) drawTraces(foreground, contactTraces(state.sceneId, state.contactMark, width, height, options.sceneMotionMode()));
+}
+
+function drawTraces(graphics: Phaser.GameObjects.Graphics, traces: readonly ContactTrace[]): void {
+  for (const { x, y, radiusX, radiusY, alpha, color, line } of traces) {
+    if (line) graphics.lineStyle(line, colorNumber(color), alpha).strokeEllipse(x, y, radiusX * 2, radiusY * 2, 48);
+    else graphics.fillStyle(colorNumber(color), alpha).fillEllipse(x, y, radiusX * 2, radiusY * 2);
   }
 }
 
@@ -228,6 +248,7 @@ function destroyRenderer(renderer: PhaserRendererState): void {
   renderer.activeScene = undefined;
   renderer.background = undefined;
   renderer.foreground = undefined;
+  renderer.water = undefined;
   renderer.coverImage = undefined;
   renderer.coverSize = undefined;
   renderer.redStringRope = undefined;

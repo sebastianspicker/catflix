@@ -8,6 +8,14 @@ versioning once a release is tagged.
 
 ### Added
 
+- A sixth scene, "The Mouse in the Skirting Board", with pictures drawn as
+  vectors and a quiet scurry
+- Animals can be caught: a paw that stays down, or a second pat, pins the animal,
+  which lies limp for a moment and then leaves. Every pat on an animal is
+  answered with a twitch and a trace.
+- At the end of a scene, the observation form suggests a real toy or a treat
+- A Content-Security-Policy in the built page: only the site's own files run or
+  load
 - A `/demo` screenshot tour on the site, plus secret scanning and Dependabot in CI
 - Public alpha documentation and a maintained screenshot gallery
 - Browser-local history for observations, legacy notes, and comparison links,
@@ -34,6 +42,18 @@ versioning once a release is tagged.
 
 ### Changed
 
+- Scene content revision `2027.01.01.3`. Every seeded run changes again, and the
+  first half of an A/B comparison recorded with an earlier revision can no longer
+  be completed.
+  - Animals dash, freeze and dash: birds hop and fly short ways, the koi swims in
+    strokes, the moth flutters and lands, the beetle hides under a fern, and the
+    string is pulled in tugs.
+  - Scenes end with a slower wind-down and about ten seconds of visible rest. No
+    animal stays still for long before that.
+- The rest after three contacts in 20 seconds is replaced by a calm pause of 6 to
+  8 seconds after 12 touches within 6 seconds
+- Watchlist and progress hold six entries. A backup with the mouse scene cannot
+  be imported into an older build.
 - A new look for the whole site: a wordmark and an eye icon, the Archivo typeface
   served with the site, one set of colour roles, and rings that mark something to
   watch. One scene leads the catalogue, a different one each day.
@@ -65,11 +85,11 @@ versioning once a release is tagged.
   - Cover follows the outlines of plants and rocks. Animals stay covered only
     briefly and always end in view.
   - Animals turn gradually after a touch. The beetle crouches or heads for the
-    nearest fern and no longer vanishes.
+    right fern and no longer vanishes.
   - Touches no longer count during the finale.
 - One room check replaces the four check boxes of the setup dialog. It counts
   for the day, and unticking it takes effect at once
-- The reminder after three contacts covers the owner bar, never the scene
+- The calm-pause reminder covers the owner bar, never the scene
 - Low scene motion is preselected when the system asks for reduced motion
 - Automatic pairing needs a recorded cat
 - Watchlist changes from several open tabs are all kept
@@ -128,7 +148,7 @@ versioning once a release is tagged.
 - Research record corrections: where the shelter TV study measured the
   attention decline, what its five conditions were and which comparisons it
   tested, one sample size, and three PubMed IDs
-- The README lists the lengths of all five scenes
+- The README lists every scene's length
 - Exports keep their download link alive long enough for every browser
 - A failure to load saved records is reported instead of silently stopping
   later saves

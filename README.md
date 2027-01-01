@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-24.x-5FA04E?logo=node.js&logoColor=white)
 
-**A local-first browser catalogue of five finite, supervised scenes for
+**A local-first browser catalogue of six finite, supervised scenes for
 cats.** *Local-first* means everything runs and stays in your own browser —
 there is no server storing your data.
 
@@ -64,15 +64,16 @@ flowchart LR
   End --> Notes[Review and optionally save local notes]
 ```
 
-## The five scenes
+## The six scenes
 
 | Scene | Length | Note |
 | --- | --- | --- |
-| Balcony Birds at Dusk | 1:45 | Short flights between long sits |
+| Balcony Birds at Dusk | 1:45 | Hops, pecks and short flights |
 | Koi in Slow Motion | 2:00 | Long curves, then still water |
-| Paper Moth at Midnight | 1:30 | A flutter, then a long landing |
-| Beetle Beneath the Fern | 1:35 | Short runs from fern to fern |
-| The Red String Incident | 1:40 | A slow pull, then slack |
+| Paper Moth at Midnight | 1:30 | A flutter, then a still landing |
+| Beetle Beneath the Fern | 1:35 | Short runs, sharp stops and a fern to hide under |
+| The Red String Incident | 1:40 | Short tugs, then slack |
+| The Mouse in the Skirting Board | 1:40 | Quick runs, sharp stops and a hole in the wall |
 
 Each scene is a finite, supervised encounter, not a loop: it plays through
 once and stops. For the reasoning behind that design — and why Catflix
@@ -89,7 +90,7 @@ or run it locally with `npm run dev` and open `/demo`.
 
 ![Desktop catalogue](docs/screenshots/catalogue-desktop.png)
 
-Five finite encounters with theme, subject, and rhythm filters, a local
+Six finite encounters with theme, subject, and rhythm filters, a local
 watchlist, and a short description of each scene.
 
 ### 2. Set the room
@@ -139,7 +140,7 @@ Specifically:
 - A backup must fit in **5 MiB** (a mebibyte is about 1.05 million bytes,
   slightly larger than a megabyte) of UTF-8, human-readable JSON. Within that limit,
   each store has its own count limit: **1** settings
-  record, **5** queue items, **5** progress records, **10,000 each** of
+  record, **6** queue items, **6** progress records, **10,000 each** of
   notes, observations, and comparisons, and **100** provenance records.
 - If IndexedDB can't open on your device or browser, Catflix reports
   **temporary-memory mode** (also called *degraded mode*): it keeps working
@@ -153,9 +154,9 @@ Specifically:
 - Damaged records are hidden and counted in **Your records**. You can download
   a recovery export and then delete them.
 - Existing records that are larger than the normal limits are never
-  truncated or silently dropped. A separate **"recover an oversized
-  record"** action downloads a distinct recovery copy before you delete
-  anything.
+  truncated or silently dropped. **Recovery export** in **Your records**
+  (**Download recovery JSON**) keeps every stored record. Download it before
+  you delete anything.
 - Exports can contain the free-form household notes you wrote, so treat
   exported files as private data — the same way you would treat a personal
   diary export.
@@ -205,7 +206,7 @@ rendering. IndexedDB handles all local storage. There is no backend server.
 | Path | Responsibility |
 | --- | --- |
 | `src/domain/` | Stable scene, playback, and encounter vocabulary shared across the app. |
-| `src/catalogue/model/` | The five authored scenes, their provenance, validation, and derived data. |
+| `src/catalogue/model/` | The six authored scenes, their provenance, validation, and derived data. |
 | `src/catalogue/ui/` | Catalogue and local-data presentation. |
 | `src/encounter/engine/` | The deterministic, browser-independent encounter simulation. |
 | `src/encounter/runtime/` | Browser lifecycle, Canvas rendering, the optional lazy Phaser upgrade, pointer handling, and synthesized Web Audio playback. |
@@ -252,7 +253,8 @@ automatic; pushes and human-authored pull requests do not publish the app.
 
 Catflix's software and original project documentation are available under
 the [MIT License](LICENSE). The license does not grant rights in the
-Catflix logo or the bundled visual assets; see [NOTICE.md](NOTICE.md).
+Catflix logo or most of the bundled pictures; [NOTICE.md](NOTICE.md) names the
+exceptions.
 
 ## Glossary
 

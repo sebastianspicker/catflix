@@ -18,7 +18,7 @@ Catflix's product principles (`PRODUCT.md` in the repository) are built on.
 
 ## In brief
 
-Catflix's five scenes are built on real findings about what cats can see and
+Catflix's six scenes are built on real findings about what cats can see and
 hear, and on repeated evidence that cats pay attention to certain kinds of
 on-screen movement. That is worth taking seriously. But it is not the same as
 proof that cats enjoy watching, or that watching benefits them. A cat that
@@ -598,7 +598,7 @@ notes, not measurements.
 
 | Field | Required representation | Plain-language explanation | Evidence and rule | Today |
 | --- | --- | --- | --- | --- |
-| `subject_class` | Controlled term plus free-text detail: bird, small mammal, fish, insect, string/object, abstract motion, conspecific, human, mixed, unknown. | What kind of thing is on screen. | HUN-01, HUN-06, VID-01. Never call a class universally preferred. | Partly: `subjectClass` (bird, fish, insect, object), without free-text detail. |
+| `subject_class` | Controlled term plus free-text detail: bird, small mammal, fish, insect, string/object, abstract motion, conspecific, human, mixed, unknown. | What kind of thing is on screen. | HUN-01, HUN-06, VID-01. Never call a class universally preferred. | Partly: `subjectClass` (bird, fish, insect, object, mammal), without free-text detail. |
 | `apparent_object_size` | Object height/width as percentage of frame; intended viewing-distance band; computed approximate visual-angle band when device size is known. | How big the subject looks from roughly where the cat will sit — its apparent size. | COL-05, COL-07, SPA-07. Never store pixels alone as apparent size. | Partly: `apparentSize`, an estimated frame-width range; no computed visual angle. |
 | `luminance_contrast` | Foreground/background relative luminance class: low, medium, high; measurement method or editorial basis; dark-scene flag. | How much the subject stands out from its background in plain brightness. | SPA-04, SPA-07. A class is not a preference claim. | Partly: a short `contrast` note; no class or method. |
 | `chromatic_contrast` | Foreground and background color descriptors plus confidence that they remain separable without hue alone. | How much the subject stands out from its background in color, separate from brightness. | COL-01 through COL-08. No universal "cat color" label. | Not yet. |

@@ -39,8 +39,21 @@ const validateCatalogue: Plugin = {
   },
 };
 
+// GitHub Pages sends no headers of its own, so the policy travels in the page. Only this site's own files run or
+// load. Phaser turns pictures into blob: URLs and brings a few tiny ones as data: URLs; without both the app falls
+// back to the plain canvas. The dev server needs inline scripts and goes without a policy.
+const contentSecurityPolicy: Plugin = {
+  name: 'catflix-content-security-policy',
+  apply: 'build',
+  transformIndexHtml: () => [{
+    tag: 'meta',
+    attrs: { 'http-equiv': 'Content-Security-Policy', content: "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'" },
+    injectTo: 'head-prepend',
+  }],
+};
+
 export default defineConfig({
-  plugins: [react(), validateCatalogue],
+  plugins: [react(), validateCatalogue, contentSecurityPolicy],
   define: { __CATFLIX_VERSION__: JSON.stringify(packageVersion), __CATFLIX_COMMIT__: JSON.stringify(buildCommit()) },
   // The bundled libraries ask for their licence texts to travel with them.
   build: { license: { fileName: 'licenses.md' } },

@@ -6,6 +6,7 @@ const states = new Map<SceneId, { paused: AnimationState; moving: AnimationState
   ["paper-moth", { paused: "landed", moving: "fluttering" }],
   ["beetle-under-the-fern", { paused: "sheltering", moving: "crawling" }],
   ["red-string", { paused: "resting", moving: "dragging" }],
+  ["mouse-hole", { paused: "freezing", moving: "scurrying" }],
 ]);
 
 export function sceneAnimationState(sceneId: SceneId, state: ActorState): AnimationState {

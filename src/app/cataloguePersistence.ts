@@ -2,7 +2,7 @@ import type { ContentManifest } from '../catalogue/model';
 import type { SceneId } from '../domain';
 import type { SessionPlan } from '../encounter/session';
 import { createLocalRepository } from '../local-data/LocalRepository';
-import { assertImportFileSize, serializeLocalData } from '../local-data/localDataCapacity';
+import { assertImportFileSize, LocalDataCapacityError, serializeLocalData } from '../local-data/localDataCapacity';
 import type { LocalRecordHistory, ObservationDraft, QueueItem, RecordDeletionTarget, SceneMotionMode, StorageStatus } from '../local-data/types';
 import { createObservation, mergeQueueIds, queueRecords, type CompletedSession, type SessionResult } from './catalogueModel';
 
@@ -42,7 +42,10 @@ export function loadCatalogueState(manifests: readonly ContentManifest[]): Promi
 }
 
 async function hydrateCatalogue(manifests: readonly ContentManifest[]): Promise<CatalogueHydration> {
-  reportRejectedStorageWrite(store.saveProvenance(manifests.flatMap((manifest) => manifest.assets)));
+  // The app's own bookkeeping, not something the owner asked to save: full storage is no reason to alert them.
+  reportRejectedStorageWrite(store.saveProvenance(manifests.flatMap((manifest) => manifest.assets)).catch((error: unknown) => {
+    if (!(error instanceof LocalDataCapacityError)) throw error;
+  }));
   const [savedQueue, savedProgress, recordHistory, settings] = await Promise.all([
     store.getQueue(),
     Promise.all(manifests.map((item) => store.getProgress(item.id))),

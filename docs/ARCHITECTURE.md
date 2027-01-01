@@ -8,7 +8,7 @@ checks that run in GitHub).
 ## In brief
 
 Catflix is a modular, local-first React app. One browser tab shows a
-catalogue of five authored encounters, walks the owner through a safety
+catalogue of six authored encounters, walks the owner through a safety
 setup, runs a deterministic finite simulation, and keeps descriptive records
 on the device. There's no backend, account, API, analytics, cloud sync, or
 catalogue service to call. The browser app is the only runtime; IndexedDB and the bundled assets are its only local dependencies;
@@ -97,7 +97,7 @@ that responsibility plus what may or may not depend on it.
 | Component | Responsibility | Boundary |
 | --- | --- | --- |
 | `src/domain/` | Stable scene, variant, playback, setup, and simulation contracts | Pure lowest-level vocabulary; imports no product module |
-| `src/catalogue/model/` | Five authored scene aggregates, validation, provenance, manifests, and scene-score projections | Pure content source of truth; depends on `domain` |
+| `src/catalogue/model/` | Six authored scene aggregates, validation, provenance, manifests, and scene-score projections | Pure content source of truth; depends on `domain` |
 | `src/encounter/engine/` | Seeded actor state, timing, motion, contact policy, rest windows, events, and completion | Pure simulation; depends on `domain` |
 | `src/encounter/session.ts` | Types of a session plan and its A/B comparison; `src/app/workflow.ts` builds the plan | Depends on `domain` and catalogue model |
 | `src/encounter/runtime/` | Browser lifecycle, Canvas renderer, lazy Phaser renderer, visibility, pointers, and synthesized Web Audio playback | Browser adapter over the engine and catalogue runtime inputs |
@@ -187,8 +187,8 @@ sequenceDiagram
 ```
 
 Steps 1–2 happen in `prepare`, which resolves the variant and the seed (from
-`?seed=` or a hash for comparison runs). Nothing plays until step 4: the
-`SafetyGate` dispatches the reducer's `start` action, which turns the pending
+`?seed=`, else from the clock, or for comparison runs from a fixed hash).
+Nothing plays until step 4: the `SafetyGate` dispatches the reducer's `start` action, which turns the pending
 plan into the active `SessionPlan`. Steps 8–10 are the hot loop; the renderer
 draws the same snapshot the engine returned. Step 13 is fire-and-forget: a
 failed progress write raises the app-level alert instead of blocking the
@@ -227,60 +227,96 @@ up a stale one. Phaser can finish loading while playback is paused, and stays pa
 resumes playback automatically — bringing the tab back into view is not
 itself a reason to start playing again.
 
-Sessions are finite by design. Three accepted target contacts within 20
-seconds open a 10-to-12-second quiet rest window: a short, automatic pause
-built into the simulation itself, not a UI-only effect. The window rolls:
-whenever three accepted contacts fall within 20 seconds, another rest opens,
-whether or not the owner dismissed the first reminder. A dismissed reminder
-returns with the next such rest. Contacts during this rest window and during the finale
-are not accepted; in a scene's own authored rest they get the usual quiet
-response. Contact responses
-never add speed, actors, sound, contrast, or duration — touching the scene
-cannot escalate it. A touched animal holds still for about a second, then moves
-on at its ordinary speed; a bird in the air comes down to its perch first. Where the paw landed, a small trace shows for 1.2
-seconds: rings on the water, feathers, wing dust or crumbs of leaf. Playback begins muted, and only the owner's explicit
-gesture enables Web Audio (the browser API used for in-page sound); each
-event then synthesizes quiet, source-coherent sound — sound that seems to
-come from the thing making it on screen — rather than loading a pre-recorded
-sound file.
+Sessions are finite by design. `compileEncounter` in `authoredScene.ts` lays out
+eight beats: invitation (5 %), passage (what the others leave), occlusion (10 %),
+reappearance (8 %), contact response (17 %), rest (5 %, at most 5 seconds),
+wind-down (15 %) and finale (12 %, at most 10 seconds). In the invitation the koi
+does not push and the string is not pulled. In the rest the string is again not
+pulled and the koi pushes only gently; birds, moth, beetle and mouse keep their
+own rhythm. In the wind-down the animals keep .7 of their speed and do not dart,
+and in the finale they settle.
 
-A sound event fires when a subject enters a state mapped to that sound (a
-bird taking off, a beetle starting to crawl or sheltering), at least 7
-seconds after the previous one (14 for the koi). A covered subject can still
-make its sound, so a cat can follow it by ear. Every partial and filter
+**Rhythm and movement.** The engine has one motion file per scene
+(`motionBird.ts`, `motionKoi.ts`, `motionMoth.ts`, `motionBeetle.ts`,
+`motionString.ts`, `motionMouse.ts`). `rhythm.ts` gives the beetle, moth, string
+and mouse their seeded dashes and freezes, and the birds the length of a freeze;
+the koi walks its own strokes. Both are walked from time zero, so they do not
+depend on how frames are split. A strategy notes in `performing` what the animal
+is doing in this step, and the label and the sound follow that instead of the
+authored behaviour. An animal that has not visibly moved for a while before the
+finale is set moving again, and one that stays behind cover too long leaves it.
+
+**Contact policy.** `contactController.ts` holds the rules. `hitTest.ts` compares
+a touch with the drawn body, turned with the animal and widened by 3 % of the
+scene's width; for the string it compares with the whole curve from
+`ropeCurve.ts`, without what cover hides. The renderers draw that same curve, so
+touch and picture agree. Any other animal that is more than half covered is not a
+target. Every accepted pat gets a twitch; the first one also gets the scene's own
+response (`simulationResponses.ts`), and for 2.5 seconds after that hold further
+pats only twitch. A paw that stays down for 250 ms, or a second pat within 1.5
+seconds, pins the animal for at most 5 seconds; it then lies limp for 2 to 3
+seconds, slips away no faster than its base speed and has a 4-second cooldown from
+the end of the pin. 12 touches within 6 seconds, on an animal or not, open a calm
+pause of 6 to 8 seconds, which is part of the simulation and not a UI effect.
+Calm releases any catch. It returns each time the limit is reached, whether or not
+the owner dismissed the reminder, and touches during it or in the finale are not
+accepted and not counted. In a scene's own authored rest touches are answered as
+usual. Contacts never add speed, actors, sound, contrast or duration.
+
+**Pointer flow.** Both renderers report pointers through `PointerInput`: down,
+move and release, per pointer id. The host converts them to scene coordinates and
+calls `touch`, `move` and `release` on the simulation. A paw dragged off the
+animal lets go; up, cancel and leaving the canvas release. Pause, a hidden tab,
+stop and a renderer swap release every pointer. Where a paw landed, a small trace
+shows for 1.2 seconds: rings on the water, feathers, wing dust, crumbs of leaf or
+floor dust; the string shivers instead.
+
+Playback begins muted, and only the owner's explicit gesture enables Web Audio
+(the browser API used for in-page sound); each event then synthesizes quiet,
+source-coherent sound — sound that seems to come from the thing making it on
+screen — rather than loading a pre-recorded sound file.
+
+A sound event fires when a subject enters a state mapped to that sound (a bird
+taking off, a beetle setting off), at least 7 seconds after the previous one (14
+for the koi). A covered subject can still make its sound, so a cat can follow it
+by ear. In a tablet session with sound, the engine also runs a second copy of the
+actors that no touch ever reaches, the sound shadow. Only sounds the shadow
+schedules can play, and only when the live animal is in a matching state, so
+touching cannot add a sound. None plays while an animal is caught, in a calm
+pause, or within 4 seconds of a contact. Every partial and filter
 stays at or below 16 kHz, and the audio context runs at 32 kHz, which cannot
 carry anything higher; a browser that refuses that rate gets a steep filter
 instead. Koi, beetle and string scenes also have a quiet background sound with
 its own switch. It starts off in every session, is heard only while sound is
 on, and stops on pause, on sound off and at the end. It is a filtered noise
 loop about 18 dB under the events, faded in over 3 seconds. If sound cannot
-start, or the browser stops it, the switch goes back to off and says so.
+start, or the browser stops it, the Sound switch goes back to off and says so;
+Background sound keeps its setting and is disabled.
 
 Every scene has a fixed 16:9 shape, and animals, scenery and touches share the
 coordinates of its background picture. The renderers fit that shape to the
 stage: they crop at most its outer edges, which animals never enter, and show
 dark bands on upright or very wide screens instead of cropping further.
 
-Hiding is drawn, not faded. `sceneCover.ts` holds outlines that follow the
-plants and rocks of a background picture. The renderers copy those shapes from
-the plate into a cover layer above the subjects, so a subject passes behind
-the real planter, fern or lily pads. The engine uses the same outlines to
-measure how much of a subject is covered, leads it back into view, and never
-ends a scene with a covered subject. The moth and string scenes have no cover.
+Hiding is drawn, not faded. `sceneCover.ts` holds outlines that follow what
+stands in front of the animals in a background picture: plants and rocks, the
+lantern and the plant in its vase, sheets of paper, and the wall beside the mouse
+hole. The renderers copy those shapes from the plate into a cover layer above the
+subjects, so a subject passes behind the real planter, fern or lily pads. The
+engine uses the same outlines to measure how much of a subject is covered, leads
+it back into view, and never ends a scene with a covered subject.
 
-Low motion slows travel, shows one subject, and is preselected when the
-system asks for reduced motion and the owner has not chosen yet. Behaviour cycles
-are seeded per cycle, so a scene never repeats the same loop exactly. The
-invitation and rest beats switch subjects to their resting behaviour, and the
-finale holds the resting pose.
+Low motion slows travel, shows one subject, and is preselected when the system
+asks for reduced motion and the owner has not chosen yet. Behaviour cycles and
+rhythm steps are seeded, so a scene does not repeat the same loop exactly.
 
 Animals are jointed, not frame-animated. A picture sheet holds one animal taken
 apart, and `subject.ts` lists its parts with their joints. The engine supplies
 continuous values: where the walking or swimming cycle stands (`gait`), how far
 it swings (`effort`), the wing, a small resting movement (`gesture`) and the
-height above the ground (`lift`). The beetle's legs advance with the distance
-it covers, so a standing foot stays about where it was put down,
-and the beetle stops in the middle of a step. The koi is one piece that bends in
+height above the ground (`lift`). The legs of the beetle and the
+mouse advance with the distance they cover, so a standing foot stays about where
+it was put down, and they stop in the middle of a step. The koi is one piece that bends in
 a wave growing toward its tail. Canvas paints the parts onto a small picture per
 animal; Phaser keeps them as separate images on the graphics chip. Both use the
 same list, so the two renderers show the same animal.
@@ -357,7 +393,7 @@ sequenceDiagram
     F->>A: saveNotes(draft)
     A->>P: saveCompletedObservation
     P->>D: saveObservationWithComparison
-    D->>I: transaction on notes, observations, comparisons
+    D->>I: transaction on all seven stores, writes observations and comparisons
     I-->>D: commit, or capacity error
     D-->>A: LocalRecordHistory
     A-->>O: ObservationReceipt
@@ -392,15 +428,16 @@ and falls back to memory that only lasts for the life of the page; import and
 export are disabled in that state, specifically so temporary data can never
 be mistaken for durable, saved data.
 
-**Safe writes.** After any record mutation, the repository returns a
-`LocalRecordHistory` value, so the React state shown to the owner reflects
-the actual committed notes, observations, and comparisons — not a count that
-was merely incremented and could drift out of sync with what was really
-saved. The transaction adapter stages a per-store log of key changes and
-commits only the final `put` or `delete` operations that result; full-store
-clears and wholesale replacement are reserved for imports alone, never for
-ordinary edits. Capacity admission — the check that confirms a write won't
-exceed a store's limit — reads a snapshot inside that same all-store,
+**Safe writes.** After an observation is saved or records are deleted, the
+repository returns a `LocalRecordHistory` value, so the React state shown to
+the owner reflects the actual committed notes, observations, and comparisons —
+not a count that was merely incremented and could drift out of sync with what
+was really saved. `changeQueue`, `saveProgress`, `saveProvenance` and
+`commitImport` return no history. The transaction adapter stages a per-store
+log of key changes and commits only the final `put` or `delete` operations that
+result; full-store clears and wholesale replacement are reserved for imports
+alone, never for ordinary edits. Capacity admission — the check that confirms
+a write won't exceed a store's limit — reads a snapshot inside that same all-store,
 read-write transaction, so if two browser tabs are open at once, their
 capacity checks are serialized (forced to happen one at a time, in order)
 rather than racing each other. Startup provenance is admitted as one batch.
@@ -412,7 +449,7 @@ deleting a comparison, in turn, keeps both of the observations it had linked.
 
 **Capacity limits.** `localDataCapacity.ts` centralizes one byte limit and a
 set of per-store count limits: a 5 MiB total, and at most one settings
-record, five queue items, five progress records, 10,000 each of notes,
+record, six queue items, six progress records, 10,000 each of notes,
 observations, and comparisons, and 100 provenance records. (A MiB, or
 mebibyte, is about 1.05 MB — see the glossary.) Byte size is measured in
 UTF-8 using the very same pretty-printed schema-v2 serialization that
@@ -432,13 +469,15 @@ newer tab upgrades the database, the older tab can no longer open it and
 switches to temporary memory until it is reloaded. When a write is rejected for
 capacity, any open observation draft stays open rather than being discarded,
 and a background persistence failure raises an application alert rather than
-failing silently. Existing data that is already over a limit is never
+failing silently. The one exception is a capacity error while the app stores its
+own asset provenance: nothing of the owner's is lost, and it tries again at the
+next start. Existing data that is already over a limit is never
 truncated to fit: deletion and non-growing updates to that data remain
 allowed, only further growth (new additions) is blocked. A normal export
 still passes the normal import validation. A separate, explicit recovery
-export exists for the oversized case: it preserves the oversized data under
-a distinctly named file, with a notice that the file exceeds the normal
-import limits. No recovery path shortens or drops data to make it fit.
+export keeps every stored record, including damaged ones and data over the
+limits, in a distinctly named file, with a notice that the file may exceed the
+normal import limits. No recovery path shortens or drops data to make it fit.
 
 **Pairing.** Earlier progress is treated only as a restart reminder, never as
 a point to resume playback from partway through. Contrast and motion
@@ -466,7 +505,8 @@ Three query-string controls are supported:
 
 - `seed=<positive-integer>` — a positive whole number that fixes how the
   chosen scene plays: the same scene, revision and seed always play the same
-  way. Without it, the clock supplies the seed.
+  way. Without it, the clock supplies the seed; comparison runs use a fixed
+  hash of the scene, the compared dimension and the revision instead.
 - `contrast=enhanced` — starts the enhanced figure-ground (subject-versus-
   background) variant.
 - `renderer=canvas` — keeps the Canvas renderer instead of upgrading to
@@ -510,6 +550,13 @@ picture does not match its recorded checksum. Vite (the project's build tool)
 also writes `licenses.md` with the licence texts of the bundled libraries.
 Phaser, the optional rendering library, remains reachable through a dynamic
 import, loaded when needed.
+
+The build also writes a Content-Security-Policy into the page, because GitHub
+Pages sends no headers of its own. Only the site's own files run or load;
+pictures may also come from `data:` and `blob:` addresses, which Phaser makes
+for itself. When Phaser is blocked, the app falls back to the plain canvas
+without a message, so check after a Phaser update that the policy still lets
+it start. The dev server runs without the policy.
 
 `npm run build:pages` builds the app with the base path `/catflix/`, copies
 `index.html` to `404.html` so client-side routing still works after a direct
@@ -579,9 +626,9 @@ boundary that doesn't exist yet, instead of isolating a real one.
   secret.
 - **Phaser.** The optional, lazily loaded rendering library Catflix can
   upgrade to after Canvas has already started.
-- **Recovery export.** An explicit, separately named download of data that
-  is already over the normal import limits, preserved rather than dropped,
-  even though it can't be re-imported the normal way.
+- **Recovery export.** An explicit, separately named download of every stored
+  record, including damaged ones and data over the normal import limits. It
+  may not import again.
 - **Schema v1 / v2.** Version 1 and version 2 of the shape — fields and
   stores — that stored data follows. Import accepts both; export always
   emits v2.

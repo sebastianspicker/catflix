@@ -5,6 +5,7 @@ export const sceneIds = [
   "paper-moth",
   "beetle-under-the-fern",
   "red-string",
+  "mouse-hole",
 ] as const;
 
 export type SceneId = (typeof sceneIds)[number];

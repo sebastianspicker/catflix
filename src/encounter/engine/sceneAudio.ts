@@ -32,12 +32,12 @@ export const updateSceneAudio = (sceneId: string, score: SceneScore, audio: Enco
 /**
  * Gates a contact-free shadow's scheduled event against the live run: the live actor that owns
  * the event must independently be in a state mapped to that kind, the live run must not be in a
- * rest window, and no contact may have been accepted within the scene's quiet window before this
+ * rest window or hold a caught animal, and no contact may lie within the quiet window before this
  * instant. Every condition can only remove an event, so live sound events stay a subset of the
  * shadow's — contact responses never add sound.
  */
-export const admitLiveSoundEvent = (score: SceneScore, shadow: { events: SoundEvent[]; actorIndex: number }, liveActors: MutableActor[], elapsedMs: number, forcedRestUntilMs: number, refractoryUntilMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
+export const admitLiveSoundEvent = (score: SceneScore, shadow: { events: SoundEvent[]; actorIndex: number }, liveActors: MutableActor[], elapsedMs: number, forcedRestUntilMs: number, quietUntilMs: number): { events: SoundEvent[]; frameEvents: SceneEvent[] } => {
   const shadowEvent = shadow.events[0], actor = liveActors[shadow.actorIndex];
-  if (!shadowEvent || !actor?.visible || elapsedMs < forcedRestUntilMs || elapsedMs < refractoryUntilMs) return { events: [], frameEvents: [] };
+  if (!shadowEvent || !actor?.visible || elapsedMs < forcedRestUntilMs || elapsedMs < quietUntilMs || liveActors.some((item) => item.catchStage !== "free")) return { events: [], frameEvents: [] };
   return score.audioEventMappings[shadowEvent.kind]?.includes(actor.behaviorState) ? audioEvent(shadowEvent.kind, actor, elapsedMs) : { events: [], frameEvents: [] };
 };

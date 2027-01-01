@@ -1,4 +1,4 @@
-import type { AnimationState, EncounterBeat, InteractionPolicy, SceneScore, TouchResponse } from "../../domain";
+import type { AnimationState, EncounterBeat, InteractionPolicy, SceneResponse, SceneScore } from "../../domain";
 import type { AudioProfile, ContentManifest } from "./contentManifest";
 
 /** The catalogue's only authored scene source, with manifest and runtime inputs together. */
@@ -9,8 +9,7 @@ export type AuthoredScene = ContentManifest & {
 };
 
 interface AuthoredRuntime extends Omit<SceneScore, "id" | "durationMs" | "audioEventKinds" | "encounter" | "interactionPolicy"> {
-  subjectHitRadius: number;
-  touchPolicy: { refractoryMs: number; allowedResponses: readonly NonNullable<TouchResponse["response"]>[]; };
+  touchPolicy: { allowedResponses: readonly SceneResponse[]; };
 }
 
 const withAudioProvenance = (audio: NonNullable<AuthoredScene["audio"]>): AudioProfile => ({
@@ -30,34 +29,38 @@ export function compileContentManifest(scene: AuthoredScene): ContentManifest {
   return { ...manifest, ...(audio ? { audio: withAudioProvenance(audio) } : {}) };
 }
 
+const REST_MS = 5_000, FINALE_MS = 10_000;
+
 function compileEncounter(scene: AuthoredScene): readonly EncounterBeat[] {
-  const [resting, moving, finale] = scene.runtime.encounterStates;
-  const beat = (phase: EncounterBeat["phase"], fraction: readonly [number, number], behaviorState: AnimationState): EncounterBeat => ({
+  const [resting, moving, finale] = scene.runtime.encounterStates, total = scene.finiteDurationMs;
+  const beat = (phase: EncounterBeat["phase"], durationMs: number, behaviorState: AnimationState): EncounterBeat => ({
     id: `${scene.id}:${phase}`,
     phase,
-    durationMs: [scene.finiteDurationMs * fraction[0], scene.finiteDurationMs * fraction[1]],
+    durationMs: [durationMs, durationMs],
     behaviorState,
   });
+  const invitation = total * .05, occlusion = total * .1, reappearance = total * .08, response = total * .17, rest = Math.min(REST_MS, total * .05), windDown = total * .15, closing = Math.min(FINALE_MS, total * .12);
   return [
-    beat("invitation", [.07, .09], resting),
-    beat("passage", [.29, .31], moving),
-    beat("occlusion", [.08, .1], moving),
-    beat("reappearance", [.08, .1], "reappearing"),
-    beat("contact-response", [.12, .14], moving),
-    beat("rest", [.17, .19], resting),
-    beat("finale", [.12, .14], finale),
+    beat("invitation", invitation, resting),
+    // The passage takes what the other beats leave, about .3 of the scene.
+    beat("passage", total - invitation - occlusion - reappearance - response - rest - windDown - closing, moving),
+    beat("occlusion", occlusion, moving),
+    beat("reappearance", reappearance, "reappearing"),
+    beat("contact-response", response, moving),
+    beat("rest", rest, resting),
+    beat("wind-down", windDown, moving),
+    beat("finale", closing, finale),
   ];
 }
 
 export function compileSceneScore(scene: AuthoredScene): SceneScore {
-  const { subjectHitRadius, touchPolicy, ...runtime } = scene.runtime;
+  const { touchPolicy, ...runtime } = scene.runtime;
   const interactionPolicy: InteractionPolicy = {
     targetMode: "subject-only",
-    hitTolerance: subjectHitRadius,
-    refractoryMs: touchPolicy.refractoryMs,
+    hitMargin: .03,
     allowedResponses: touchPolicy.allowedResponses,
-    rollingContactCap: { contacts: 3, windowMs: 20_000 },
-    restResponse: { durationMs: [10_000, 12_000], editorialSafetyCap: true },
+    catch: { holdMs: 250, secondPatMs: 1_500, maxHoldMs: 5_000, limpMs: [2_000, 3_000], cooldownMs: 4_000 },
+    brake: { touches: 12, windowMs: 6_000, calmMs: [6_000, 8_000] },
     neverEscalate: true,
   };
   return { ...runtime, id: scene.id, durationMs: scene.finiteDurationMs, audioEventKinds: scene.audio?.eventKinds ?? [], encounter: compileEncounter(scene), interactionPolicy };

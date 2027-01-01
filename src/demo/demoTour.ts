@@ -22,9 +22,9 @@ export const demoTourStops: DemoTourStop[] = [
     image: catalogueDesktop,
     width: 1440,
     height: 1000,
-    alt: 'Desktop catalogue listing five finite encounters',
+    alt: 'Desktop catalogue listing six finite encounters',
     caption:
-      'Five finite encounters with theme, subject, and rhythm filters, a local watchlist, and a short description of each scene.',
+      'Six finite encounters with theme, subject, and rhythm filters, a local watchlist, and a short description of each scene.',
   },
   {
     id: 'safety-gate',

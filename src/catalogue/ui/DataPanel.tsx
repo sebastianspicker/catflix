@@ -115,7 +115,7 @@ function ObservationHistory({ records, comparisons, visible, ...actions }: Delet
       <div><dt>Vocabulary</dt><dd>{listSummary(record.vocabulary)}</dd></div>
       <div><dt>Contacts</dt><dd>{record.acceptedContactTimestamps.length} accepted target contacts</dd></div>
       <div><dt>Variants</dt><dd>{variantSummary(record.variant)}</dd></div>
-      <div><dt>Sound</dt><dd>{record.soundEnabled ? 'Sound: played' : 'Sound: muted'}</dd></div>
+      <div><dt>Sound</dt><dd>{record.soundEnabled ? 'Switched on' : 'Switched off'}</dd></div>
       <div><dt>Revision</dt><dd>{record.contentRevision}</dd></div>
       <div><dt>Safety event</dt><dd>{record.safetyEvent || 'None recorded'}</dd></div>
       <div><dt>Real play afterwards</dt><dd>{playHandoffLabel(record.physicalPlayHandoff)}</dd></div>

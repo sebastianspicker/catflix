@@ -3,6 +3,14 @@ import type { EncounterAudioMetadata } from "../engine/sceneAudio";
 import type { AudioPlaybackMetadata } from "./audio";
 import type { EncounterVisualAssets } from "./canvasRenderer";
 
+/** What a renderer reports about each paw or finger, in scene coordinates. */
+export interface PointerInput {
+  down(x: number, y: number, pointerId: number): void;
+  move(x: number, y: number, pointerId: number): void;
+  release(pointerId: number): void;
+  releaseAll(): void;
+}
+
 export interface EncounterRuntimeOptions {
   container: HTMLElement;
   score: SceneScore;

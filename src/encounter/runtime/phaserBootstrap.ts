@@ -60,11 +60,14 @@ export async function createPhaserSimulationBootstrap(options: PhaserBootstrapOp
       game.scale.resize(width, height);
       drawPausedFrame();
     });
+    // Phaser reports a cancelled touch itself, as a release of that one paw. It misses a cancelled pen or mouse, and its ids differ from these.
+    const onCancel = (event: PointerEvent): void => { if (event.pointerType !== "touch") options.pointers.releaseAll(); };
     const destroy = (): void => {
       if (destroyed) return;
       destroyed = true;
       options.signal.removeEventListener("abort", abort);
       resizeObserver.disconnect();
+      game?.canvas?.removeEventListener("pointercancel", onCancel);
       game?.destroy(true);
       game = undefined;
       renderer.destroy();
@@ -87,7 +90,7 @@ export async function createPhaserSimulationBootstrap(options: PhaserBootstrapOp
         transparent: true,
         banner: false,
         audio: { noAudio: true },
-        input: { activePointers: 3 },
+        input: { activePointers: 5 },
         // Sized in device pixels like the Canvas renderer; the stylesheet stretches it to the stage.
         scale: { mode: PhaserRuntime.Scale.NONE, ...stageSize() },
         scene: { preload: renderer.preload, create: renderer.create, update: (_time: number, delta: number) => { options.onFrame(delta); } },
@@ -96,6 +99,7 @@ export async function createPhaserSimulationBootstrap(options: PhaserBootstrapOp
             if (destroyed) return;
             booted.canvas.setAttribute("aria-hidden", "true");
             booted.canvas.addEventListener("webglcontextlost", () => { if (destroyed) return; if (settled) options.onContextLost(); else fail(new Error("The graphics context was lost during startup.")); });
+            booted.canvas.addEventListener("pointercancel", onCancel);
             resizeObserver.observe(options.container);
           },
         },

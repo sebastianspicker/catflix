@@ -34,3 +34,8 @@ export const sceneBeatAt = (score: SceneScore, timeMs: number): { beat: Encounte
   return { beat: score.encounter.at(-1) ?? score.encounter[0]!, progress: 1 };
 };
 export const scenePhaseAt = (score: SceneScore, timeMs: number): EncounterBeat => sceneBeatAt(score, timeMs).beat;
+/** When the first beat of a phase begins, in milliseconds of the scene. */
+export const beatStartMs = (score: SceneScore, phase: EncounterBeat["phase"]): number => {
+  const weights = score.encounter.map((beat) => (beat.durationMs[0] + beat.durationMs[1]) / 2), total = weights.reduce((sum, value) => sum + value, 0), index = score.encounter.findIndex((beat) => beat.phase === phase);
+  return index < 0 ? Infinity : weights.slice(0, index).reduce((sum, value) => sum + value, 0) / total * score.durationMs;
+};

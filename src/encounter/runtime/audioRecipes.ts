@@ -146,6 +146,12 @@ function fabricDragPlan(random: () => number): VoicePlan {
   return { layers };
 }
 
+/** Tiny light feet on wood: short, dry taps in irregular grains, each with a faint tick of claws. */
+function scurryPlan(random: () => number): VoicePlan {
+  const points = grains(random, 6 + Math.floor(random() * 4), [10, 48], { attack: [15, 18], hold: [2, 7], release: [14, 26], peak: [.1, .2] });
+  return { layers: [band(jitter(random, 750, 1_200), 1.1, points), band(jitter(random, 3_200, 4_800), .9, scaled(points, .45))] };
+}
+
 const recipes: Record<string, (random: () => number) => VoicePlan> = {
   "ordinary-call": ordinaryCallPlan,
   wing: wingPlan,
@@ -153,6 +159,7 @@ const recipes: Record<string, (random: () => number) => VoicePlan> = {
   "paper-flutter": paperFlutterPlan,
   "leaf-scratch": leafScratchPlan,
   "fabric-drag": fabricDragPlan,
+  scurry: scurryPlan,
 };
 
 /** Deterministic per kind and seed; unknown kinds stay silent rather than throwing. */

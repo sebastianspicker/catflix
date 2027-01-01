@@ -19,7 +19,7 @@
 .catalogue-count { font-weight: 700; }
 .filter-toggle { display: none; }
 
-.programme { display: grid; gap: var(--s5) 20px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.programme { display: grid; gap: var(--s5) 20px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .scene { display: flex; flex-direction: column; }
 .scene-picture { aspect-ratio: 16 / 9; background: var(--ink); border: var(--line); overflow: hidden; padding: 0; width: 100%; }
 .scene-picture picture, .scene-picture img { height: 100%; object-fit: cover; width: 100%; }
@@ -36,12 +36,13 @@
 .scene-lead :focus-visible { outline-color: var(--lime); }
 .scene-lead .scene-picture:focus-visible { outline-offset: -6px; }
 .scene-lead .scene-copy { flex: 0 0 auto; }
+.scene-lead :is(.scene-copy, .scene-actions) { position: relative; }
 .scene-lead h3 { font-size: clamp(1.8rem, 3vw, 2.9rem); font-stretch: 112%; font-weight: 800; letter-spacing: -.025em; line-height: 1; }
 .scene-lead .scene-copy p { font-size: var(--text-l); margin-top: var(--s3); }
 .scene-lead .secondary-button { border-color: var(--white); }
 .scene-lead .secondary-button:is(:hover, [aria-disabled='true']) { background: var(--white); color: var(--ink); }
 .scene-lead .primary-button:hover { background: var(--white); color: var(--ink); }
-.scene-rings { color: var(--purple); position: absolute; right: -9%; top: -14%; width: min(72%, 340px); }
+.scene-rings { color: var(--purple); pointer-events: none; position: absolute; right: -9%; top: -16%; width: min(60%, 270px); }
 .scene-rings > svg:first-child { stroke-width: 1.4; }
 .scene-rings .rings-dot circle { stroke-width: 0; }
 /* The page's only movement of its own: the dot travels along its ring once, then rests. */
@@ -93,6 +94,12 @@
   .scene-lead .scene-actions { max-width: 420px; }
   .scene-rings { right: -30px; top: 50%; transform: translateY(-50%); width: min(40%, 280px); }
   .continue-section { grid-template-columns: 1fr; }
+}
+@media (min-width: 621px) and (max-width: 1080px) {
+  /* A card that would stand alone in the last row takes all of it. The lead card is the first child. */
+  .scene:last-child:nth-child(even) { display: grid; gap: 20px; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .scene:last-child:nth-child(even) .scene-panel { justify-content: center; padding-top: 0; }
+  .scene:last-child:nth-child(even) .scene-copy { flex: 0 0 auto; }
 }
 @media (max-width: 900px) and (min-height: 501px) {
   .catalogue-intro h1 { font-size: 11.4cqi; line-height: .9; }

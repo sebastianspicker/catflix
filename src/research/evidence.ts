@@ -62,11 +62,11 @@ export const evidenceThemes: readonly EvidenceTheme[] = [
   {
     id: "sound",
     title: "Sound",
-    tldr: "Sound can guide orientation, but audibility does not establish preference. Playback starts quiet and excludes ultrasonic content.",
+    tldr: "Sound can guide orientation, but audibility does not establish preference. Playback starts muted and excludes ultrasonic content.",
     confidence: "Moderate",
     supports: "Optional, quiet, intermittent, source-coherent audio with a stable speaker and an easy exit.",
     doesNotShow: "That ultrasonic content, ear movement, or head orientation proves enjoyment or is safe.",
-    longSummary: "Cats can localize sound and can orient to familiar voices or other auditory stimuli. One study found earlier approach and interaction with species-appropriate music in its particular setting. These findings support optional, low-level, source-coherent sound rather than a universal audio prescription. High-frequency audibility is not evidence of desire, benefit, or safe reproduction. Orientation is an attention response, not a measure of enjoyment, so playback begins quiet and stops when it causes distress or avoidance.",
+    longSummary: "Cats can localize sound and can orient to familiar voices or other auditory stimuli. One study found earlier approach and interaction with species-appropriate music in its particular setting. These findings support optional, low-level, source-coherent sound rather than a universal audio prescription. High-frequency audibility is not evidence of desire, benefit, or safe reproduction. Orientation is an attention response, not a measure of enjoyment, so playback starts muted, and you stop it at any distress or avoidance.",
     sources: [
       source("AUD-02", "The auditory spatial acuity of the domestic cat in the interaural horizontal and median vertical planes", 1987, "10.1016/0378-5955(87)90140-7"),
       source("AUD-06", "Vocal recognition of owners by domestic cats (Felis catus)", 2013, "10.1007/s10071-013-0620-4"),

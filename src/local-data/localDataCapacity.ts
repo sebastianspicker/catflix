@@ -4,8 +4,8 @@ const maximumBackupBytes = 5 * 1024 * 1024;
 
 const localDataRecordLimits = {
   settings: 1,
-  queue: 5,
-  progress: 5,
+  queue: 6,
+  progress: 6,
   notes: 10_000,
   observations: 10_000,
   comparisons: 10_000,

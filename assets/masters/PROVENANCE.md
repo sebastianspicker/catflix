@@ -1,11 +1,12 @@
 # Visual asset provenance
 
 This is the public provenance record for the visual assets in content revision
-`2026.12.24.1`.
+`2027.01.01.3`.
 
 ## How these were made
 
 - Creator: Catflix studio.
+- The mouse-hole scene is the exception to the points below: its pictures were drawn locally on 1 January 2027 as vector shapes, with no image generator, photograph or third-party picture as a source. The sources are in [`scenes-v2/mouse-hole/`](scenes-v2/mouse-hole/).
 - Generation provider and tool: OpenAI built-in image generation, used for the independently generated visual sources.
 - Dates: the visual sources were rebuilt on 12 August 2026; the koi was repaired on 22 December 2026; the bird, moth and beetle were cut into parts on 24 December 2026. The generation date of each source is not recorded.
 - Model: not recorded.
@@ -22,6 +23,7 @@ The authored catalogue records these transformations:
 - The moth and beetle have their luminance lifted locally for dim-room figure-ground separation, in the part sheets and in the posters. The beetle poster was composed again from its background and the lifted parts.
 - Background plates are locally cropped and encoded as 1920 by 1080 WebP runtime masters.
 - The red-string tile is built locally from original geometric cord strokes.
+- The mouse pictures are rendered from layered SVG sources: the poster master from `poster.svg`, the 4 by 2 sheet of movable parts (body, head, two tail pieces, four legs) from `parts.svg`, and the 1920 by 1080 background from `background.svg`. The WebP and AVIF posters are encoded from the PNG master.
 - The white body of the koi was lost when its matte was removed. It was repainted locally on 22 December 2026 inside a hand-traced outline, using the fish's own remaining colours, and the koi poster was composed again from the background and the repaired fish.
 - The koi pose sheet and the red-string tile have their luminance lifted locally (alpha unchanged) for dim-room figure-ground separation.
 
@@ -59,6 +61,11 @@ WebP and AVIF encodings.
 | `red-string-avif-v3` | `/assets/red-string.avif` | `04091c6dc5020654f74ddb7c45ec56e978797f5202157c2d472c037d938f575a` |
 | `red-string-rope-tile-v4` | `/assets/scenes/v2/red-string-tile.png` | `e93a812552a73d8307320dc7d6b4c15b1e6f03f10386c5abe0063a940bea04bd` |
 | `red-string-background-v3` | `/assets/scenes/v2/red-string-background.webp` | `39c04a572bc8a538f8b4418a822eb0ac45a0c9e77355cbb340bd8459cbc964e5` |
+| `mouse-hole-master-v1` | `assets/masters/posters/mouse-hole.png` | `6fef15e91af77bfdcb6022d2ab3c4482739c3a9ce94198fcaee51ef799cdae93` |
+| `mouse-hole-webp-v1` | `/assets/mouse-hole.webp` | `d06233597d207a088b38b897852b7a42e4c43487499647cb262fcbd66fb82bfe` |
+| `mouse-hole-avif-v1` | `/assets/mouse-hole.avif` | `f9c8c13f7203db6ac590838dd20c65e1ba8c1197c98076676e200b4176c84cc5` |
+| `mouse-hole-parts-v1` | `/assets/scenes/v2/mouse-hole-parts.png` | `a6e21156ced6f28731b0fe7968293ddaf9966c1339f16f5bcb3eb8ecb9d44d9d` |
+| `mouse-hole-background-v1` | `/assets/scenes/v2/mouse-hole-background.webp` | `7fcb4162d0e5b304ffd834e67eaf843e51908bfc639ea1b26fc53aae08450980` |
 
 ### Source pictures
 
@@ -77,6 +84,10 @@ Kept in the repository for later edits. They are not published with the site.
 | Beetle poses on matte | `assets/masters/scenes-v2/beetle-poses-chroma.png` | `95869703d97cd021bfdc0b8b470543241bf5c90ca148f6ff42fee9ab6a4da89d` |
 | String textures on matte | `assets/masters/scenes-v2/red-string-textures-chroma.png` | `4bf9bf37ea4844acabbc316ef994483657f4714138576eff1180848d9a7b2c95` |
 | String textures (no longer used by the app) | `assets/masters/scenes-v2/red-string-textures.png` | `4d77adaa229f6bc84614acb5d711c493ede6914a88579f0c2e6daeedaec6cb92` |
+| Mouse background, drawn | `assets/masters/scenes-v2/mouse-hole/background.svg` | `8f679e4f61891a14fc6e67f5a7f3a671210574064738b161864b4b25fa026061` |
+| Mouse background, rendered | `assets/masters/scenes-v2/backgrounds/mouse-hole-background.png` | `09e2574f074bd4e9a6a7a39116435520144742daf1b5ec407f2c35c04a82b321` |
+| Mouse parts, drawn | `assets/masters/scenes-v2/mouse-hole/parts.svg` | `c771df47c692e54ff4e93c0fcc04afee22bd0378feca3aaa94e079699744a222` |
+| Mouse poster, drawn | `assets/masters/scenes-v2/mouse-hole/poster.svg` | `8a24c3f08d4b7baa85e65ba4ca058a0b0f77573fa1a105b3aaf32ae22505e3bd` |
 | First animal set (no longer used by the app) | `assets/masters/simulation-atlas-chroma-master.png` | `dfa9a5940071c3a54fee98760ff5dc8a253f7e93995396e01c3794a4c3d2a2c6` |
 
 ## Audio
@@ -89,13 +100,14 @@ streamed recording.
 ## Rights boundary
 
 The [MIT License](../../LICENSE) covers the Catflix software and original project
-documentation, the red-string tile and the line-drawn cats of the interface, which
-were drawn locally without generated material. The wordmark and the eye icon were
+documentation, the red-string tile, the mouse-scene pictures (including their SVG
+sources) and the line-drawn cats of the interface, which were drawn locally without
+generated material. The wordmark and the eye icon were
 drawn locally too, but their rights are reserved (see the [asset
 notice](../../NOTICE.md)). The license does not cover the other visual assets,
 including the social preview picture `public/icons/social.jpg`, which is composed
-from the wordmark and the five scene posters. The authored catalogue
-identifies the scene pictures as subject to [OpenAI's Terms of
+from the wordmark and the six scene posters. The authored catalogue
+identifies the generated scene pictures as subject to [OpenAI's Terms of
 Use](https://openai.com/policies/terms-of-use/). This record is not a licence
 grant and does not confirm redistribution clearance. Before release or
 redistribution, the owner or a legal reviewer must determine the terms that apply

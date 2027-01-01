@@ -1,7 +1,7 @@
 import type { SceneActorSnapshot, SceneMotionMode, SceneScore, SceneSnapshot, VariantSelection } from "../../domain";
 import { publicUrl } from "../../paths";
 import { maximumPixelRatio } from "./runtimeHelpers";
-import { PLATE_ALPHA, STAGE_COLOR, buildForegroundCanvas, contactTraces, interpolateActor, orderedActors, ropeColor, ropeKnotRadius, ropePoints, ropeThickness, sceneRect, spriteMirror, subjectShadow } from "./renderGeometry";
+import { PLATE_ALPHA, STAGE_COLOR, buildForegroundCanvas, contactTraces, interpolateActor, orderedActors, ropeColor, ropeKnotRadius, ropePoints, ropeThickness, sceneRect, spriteMirror, subjectShadow, surfaceRings, type ContactTrace } from "./renderGeometry";
 import { createSubjectPainter, liftedCopy, subjectAnchor, type SubjectPainter } from "./subject";
 
 export interface EncounterVisualAssets { backgroundUrl: string; poseSheetUrl?: string; ropeTextureUrl?: string; }
@@ -105,7 +105,8 @@ function renderFrame(renderer: CanvasRendererState, state: SceneSnapshot, sceneM
   const actors = orderedActors(state).map((actor) => interpolateActor(actor, state.interpolationAlpha));
   for (const actor of actors) drawShadow(renderer, context, actor, width, height);
   for (const actor of actors) drawActor(renderer, context, actor, width, height);
-  drawRope(renderer, context, state, width, height, sceneMotionMode);
+  for (const actor of actors) drawTraces(context, surfaceRings(actor, width, height, sceneMotionMode));
+  drawRope(renderer, context, state, width, height);
   if (renderer.foregroundCanvas) context.drawImage(renderer.foregroundCanvas, 0, 0);
   drawContact(context, state, width, height, sceneMotionMode);
   context.restore();
@@ -183,10 +184,10 @@ function drawActor(renderer: CanvasRendererState, context: CanvasRenderingContex
   context.restore();
 }
 
-function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): void {
+function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number): void {
   const actor = renderer.options.score.id === "red-string" ? state.actors.at(0) : undefined;
   if (!actor?.visible) return;
-  const points = ropePoints(interpolateActor(actor, state.interpolationAlpha), width, height, sceneMotionMode), thickness = ropeThickness(width), enhanced = renderer.options.variant.figureGround === "enhanced";
+  const points = ropePoints(interpolateActor(actor, state.interpolationAlpha), width, height), thickness = ropeThickness(width), enhanced = renderer.options.variant.figureGround === "enhanced";
   if (!renderer.ropePattern && renderer.ropeTexture.complete && renderer.ropeTexture.naturalWidth) renderer.ropePattern = context.createPattern(enhanced ? liftedCopy(renderer.ropeTexture) : renderer.ropeTexture, "repeat");
   const trace = (offset: number): void => { context.beginPath(); points.forEach((point, index) => { if (index === 0) context.moveTo(point.x + offset, point.y + offset); else context.lineTo(point.x + offset, point.y + offset); }); context.stroke(); };
   context.save();
@@ -207,8 +208,11 @@ function drawRope(renderer: CanvasRendererState, context: CanvasRenderingContext
 }
 
 function drawContact(context: CanvasRenderingContext2D, state: SceneSnapshot, width: number, height: number, sceneMotionMode: SceneMotionMode): void {
-  if (!state.contactMark) return;
-  for (const { x, y, radiusX, radiusY, alpha, color, line } of contactTraces(state.sceneId, state.contactMark, width, height, sceneMotionMode)) {
+  if (state.contactMark) drawTraces(context, contactTraces(state.sceneId, state.contactMark, width, height, sceneMotionMode));
+}
+
+function drawTraces(context: CanvasRenderingContext2D, traces: readonly ContactTrace[]): void {
+  for (const { x, y, radiusX, radiusY, alpha, color, line } of traces) {
     context.save();
     context.globalAlpha = alpha;
     context.beginPath();
